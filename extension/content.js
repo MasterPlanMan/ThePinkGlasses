@@ -15,6 +15,7 @@
   const status={textContent:'Ready. Open the Reel’s comments, then enable.'};
   const toggle={textContent:'Enable live rewrites',setAttribute(){}};
   const scope={checked:false};
+  let coverage=null;
   function settingsChanged(){epoch++;restoreAll();cache.clear();collectUntil=0;status.textContent='Settings changed. '+(enabled?'Preparing new rewrites…':'Enable to apply.');}
   function restore(article,item) {
     for(const [b,display] of item.hidden) b.style.display=display;
@@ -33,7 +34,7 @@
       if(Object.keys(settings).some(k=>settings[k]!==s[k])){Object.assign(settings,s);settingsChanged();}
       scope.checked=message.loaded;
     }
-    reply({enabled,settings:{...settings},loaded:scope.checked,status:status.textContent});
+    reply({enabled,settings:{...settings},loaded:scope.checked,status:status.textContent,coverage});
   }
   chrome.runtime.onMessage.addListener(uiMessage);
 
@@ -54,18 +55,19 @@
     if(expanders(article).length)return null;
     const candidates=[...article.querySelectorAll('[dir="auto"]')].filter(el=>own(article,el)&&!el.closest('a,button,[role="button"],[contenteditable="true"]')&&!el.querySelector('[role="article"],[contenteditable="true"]')&&!el.closest('[data-pink-rewrite]')&&el.textContent.trim());
     const blocks=candidates.filter(el=>!candidates.some(other=>other!==el&&other.contains(el)));
-    if(!blocks.length)return null;
+    if(!blocks.length)return {skip:'unsupported'};
     const texts=blocks.map(b=>b.textContent);
     const redactor=createRedactor(texts.join('\n'));
     let text=blocks.map(b=>{const copy=b.cloneNode(true);copy.querySelectorAll('button,[role="button"]').forEach(n=>n.remove());copy.querySelectorAll('a').forEach(a=>a.replaceWith(document.createTextNode(redactor.hide(a.textContent))));return copy.textContent.trim();}).join('\n');
     for(const name of [...names].sort((a,b)=>b.length-a.length)) if(name.length>3&&text.includes(name))text=text.split(name).map((part,i)=>i?redactor.hide(name)+part:part).join('');
     text=text.replace(/https?:\/\/\S+|www\.\S+/gi,'[link]').replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g,'[email]').replace(/(?:\+?\d[\d ().-]{7,}\d)/g,'[number]');
-    if(!text.trim()||text.length>4000)return null;
+    if(!text.trim())return {skip:'unsupported'};
+    if(text.length>4000)return {skip:'tooLong'};
     return {article,blocks,texts,text,redactor,label:article.getAttribute('aria-label')};
   }
   function apply(item,rewrite){
     if(!enabled||closed||!item.article.isConnected||active.has(item.article)||item.label!==item.article.getAttribute('aria-label')||item.blocks.some((b,i)=>!b.isConnected||b.textContent!==item.texts[i]))return;
-    if(rewrite===item.text)return; // Already civil; no display change needed.
+    if(rewrite===item.text)return; // Model returned unchanged text; no display change needed.
     const overlay=document.createElement('div');overlay.dataset.pinkRewrite='true';overlay.style.cssText='background:#fff0f8;color:#452039;padding:9px;border-radius:8px;white-space:pre-wrap';
     overlay.append(document.createTextNode(restoreMentions(rewrite,item.redactor)));item.blocks[0].before(overlay);
     const hidden=item.blocks.map(b=>[b,b.style.display]);item.blocks.forEach(b=>b.style.display='none');
@@ -90,9 +92,27 @@
     const articles=[...document.querySelectorAll('[role="article"]')].filter(a=>/^(Comment by |Reply by |Commentaire de |Réponse de )/i.test(a.getAttribute('aria-label')||''));
     const names=new Set(articles.map(a=>a.querySelector('a')?.textContent.trim()).filter(Boolean));
     const pending=[];
+    coverage={detected:articles.length,rewritten:0,unchanged:0,queued:0,offscreen:0,expanding:0,collapsed:0,tooLong:0,unsupported:0};
     let expanding=0,clicked=0;
-    for(const a of articles){if(active.has(a)||(!scope.checked&&!isVisible(a)))continue;if(expanders(a).length){if(clicked<5&&expand(a))clicked++;expanding++;continue;}const item=read(a,names);if(!item)continue;if(cache.has(item.text))apply(item,cache.get(item.text));else pending.push(item);}
-    if(!pending.length){status.textContent=`${active.size} displayed rewrites · ${total} processed. ${expanding?'Expanding comments; any that remain shortened after 3 attempts are skipped.':'Scroll to load more. Unsupported or overly long comments are skipped.'}`;return;}
+    for(const a of articles){
+      if(!scope.checked&&!isVisible(a)){coverage.offscreen++;continue;}
+      if(active.has(a)){coverage.rewritten++;continue;}
+      if(expanders(a).length){
+        if(clicked<5&&expand(a))clicked++;
+        const attempt=expansions.get(a);
+        if(attempt?.attempts>=3&&Date.now()-attempt.time>=2000)coverage.collapsed++;
+        else coverage.expanding++;
+        expanding++;continue;
+      }
+      const item=read(a,names);
+      if(!item||item.skip){coverage[item?.skip||'unsupported']++;continue;}
+      if(cache.has(item.text)){
+        const rewrite=cache.get(item.text);
+        if(rewrite===item.text)coverage.unchanged++;
+        else {apply(item,rewrite);if(active.has(a))coverage.rewritten++;else coverage.unsupported++;}
+      }else {pending.push(item);coverage.queued++;}
+    }
+    if(!pending.length){status.textContent=coverage.detected?`${active.size} displayed rewrites · ${total} processed this session. ${coverage.expanding?'Expanding shortened comments…':'Scan complete for detected comments in the selected scope.'}`:'No supported comment containers detected. Open the Reel’s comments; Facebook layouts can vary.';return;}
     if(Date.now()<nextRequest){status.textContent=`${active.size} displayed · waiting ${Math.ceil((nextRequest-Date.now())/1000)}s before next batch`;return;}
     if(!collectUntil)collectUntil=Date.now()+4000;
     if(pending.length<20&&Date.now()<collectUntil){status.textContent=`Collecting batch: ${pending.length} comments ready…`;return;}

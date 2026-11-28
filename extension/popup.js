@@ -5,6 +5,15 @@ function render(state,values=false){
   if(state?.error)throw Error(state.error);
   if(!state)throw Error('Refresh Facebook to load the updated extension.');
   status.textContent=state.status;toggle.textContent=state.enabled?'Show originals / pause':'Enable live rewrites';
+  const c=state.coverage;
+  document.getElementById('coverage').textContent=c?[
+    `${c.detected} detected`,`${c.rewritten} rewritten`,`${c.unchanged} returned unchanged by the model`,`${c.queued} queued`,
+    c.offscreen?`${c.offscreen} offscreen — scroll to them or enable “Batch all already-loaded comments”`:null,
+    c.expanding?`${c.expanding} expanding “See more”`:null,
+    c.collapsed?`${c.collapsed} still collapsed — expand “See more” manually`:null,
+    c.tooLong?`${c.tooLong} skipped: over 4,000 characters`:null,
+    c.unsupported?`${c.unsupported} skipped: unsupported or changed comment layout`:null
+  ].filter(Boolean).join(' · '):'Enable rewrites to scan comments.';
   if(values){for(const k of keys){document.getElementById(k).value=state.settings[k];showValue(k,state.settings[k]);}document.getElementById('loaded').checked=state.loaded;}
   document.getElementById('mode').hidden=state.settings.echo===0;
 }

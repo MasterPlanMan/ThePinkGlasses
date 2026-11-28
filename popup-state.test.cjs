@@ -16,3 +16,16 @@ test('toolbar state survives popup reopen and only accepts extension popup messa
  assert.equal(send({type:'pink-toggle'}).enabled,true);
  assert.equal(send({type:'pink-toggle'}).enabled,false);
 });
+test('coverage distinguishes offscreen comments from unsupported layouts',async()=>{
+ let listener,tick;
+ const article=(top)=>({getAttribute:()=> 'Comment by Example',querySelector:()=>null,querySelectorAll:()=>[],getBoundingClientRect:()=>({top,bottom:top+50,left:0,right:200,width:200,height:50})});
+ const articles=[article(10),article(2000)];
+ const sandbox={location:{href:'https://www.facebook.com/reel/test'},innerHeight:800,innerWidth:1200,getComputedStyle:()=>({visibility:'visible'}),document:{getElementById:()=>null,querySelectorAll:()=>articles},setInterval:fn=>(tick=fn,1),pinkCommentUtils:require('./extension/comment-utils.js'),chrome:{runtime:{id:'test',getURL:p=>'chrome-extension://test/'+p,onMessage:{addListener:fn=>listener=fn},sendMessage:async()=>({ok:true,promptRevision:'v1'})}}};
+ vm.runInNewContext(fs.readFileSync(__dirname+'/extension/content.js','utf8'),sandbox);
+ const send=message=>{let result;listener(message,{id:'test',url:'chrome-extension://test/popup.html'},r=>result=r);return result;};
+ send({type:'pink-toggle'});await new Promise(setImmediate);
+ let c=send({type:'pink-state'}).coverage;
+ assert.equal(c.detected,2);assert.equal(c.offscreen,1);assert.equal(c.unsupported,1);assert.equal(c.queued,0);
+ send({type:'pink-settings',settings:{annoyance:0,clown:0,echo:0,politeness:1},loaded:true});await tick();
+ c=send({type:'pink-state'}).coverage;assert.equal(c.offscreen,0);assert.equal(c.unsupported,2);
+});
