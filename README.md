@@ -18,6 +18,15 @@ Requires desktop Chrome and a Gemini API key. The Windows launcher prepares its 
 6. The extension's Setup page opens on first installation. When the Windows helper is ready, it copies the pairing code to your clipboard. Paste it and click **Connect**. Keep the helper running.
 7. Pin the icon, open comments on a public Facebook Reel, click the icon, and select **Enable live rewrites**.
 
+## Get a Gemini API key
+
+1. Open [Google AI Studio's API Keys page](https://aistudio.google.com/api-keys) and sign in with your Google account. Review and accept Google's terms if prompted.
+2. New users may already have a default key. Otherwise, click **Create API key**, choose or create a project, and create the key. If an existing project is missing, import it from AI Studio's **Projects** page first.
+3. Copy the key and paste it into the helper's hidden prompt when asked. Keep it private; the extension's Setup field takes the separate **pairing code**, not your Gemini key.
+4. Check the project's quota and billing tier. Free access depends on the model and project.
+
+[Google's API-key guide](https://ai.google.dev/gemini-api/docs/api-key)
+
 ## Controls
 
 - **Politeness:** Vulgar / As is / Polite. Polite is the default. As is preserves the existing level of swearing.
