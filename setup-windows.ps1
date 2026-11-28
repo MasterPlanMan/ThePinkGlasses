@@ -10,6 +10,9 @@ function Test-SupportedNodeVersion($output) {
   return $false
 }
 try {
+  # A launcher can inherit PowerShell 7 module paths. Use this host's own
+  # encryption module instead of accidentally loading an incompatible copy.
+  Import-Module (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1') -ErrorAction Stop
   Set-Location -LiteralPath $PSScriptRoot
   if (!(Test-Path -LiteralPath (Join-Path $PSScriptRoot 'helper.cjs'))) { throw 'Extract the whole ZIP first, then run Start Pink Glasses.cmd from the extracted folder.' }
   $dataDir = Join-Path $env:LOCALAPPDATA 'PinkGlasses'
