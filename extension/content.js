@@ -11,7 +11,27 @@
     if(promptRevision!==null&&revision!==promptRevision){epoch++;restoreAll();cache.clear();collectUntil=0;}
     promptRevision=revision;
   }
-  const pageUrl=location.href,cache=new Map(),active=new Map();
+  let pageUrl=location.href;
+  const cache=new Map(),active=new Map();
+  const indicators=new Map();
+  function clearIndicator(article){const entry=indicators.get(article);if(entry){entry.animation?.cancel();entry.node.remove();indicators.delete(article);}}
+  function indicate(item,state){
+    if(!enabled||!item.article.isConnected)return;
+    const previous=indicators.get(item.article);
+    if(previous?.state===state&&previous.node.isConnected)return;
+    clearIndicator(item.article);
+    const node=document.createElement('span');node.dataset.pinkIndicator=state;
+    const label=state==='unchanged'?'Pink Glasses: processed — no wording changes (not a fact check)':state==='processing'?'Pink Glasses: processing comment':'Pink Glasses: queued for processing';
+    node.title=label;node.setAttribute('aria-label',label);node.setAttribute('role','img');
+    node.style.cssText='display:inline-block;vertical-align:middle;margin:3px 6px 3px 0;pointer-events:auto;';
+    let animation;
+    if(state==='unchanged'){node.textContent='✓';node.style.cssText+='color:#16803c;font:bold 17px/1 system-ui;';}
+    else {
+      node.style.cssText+='width:12px;height:12px;border:2px solid #e5c7d8;border-top-color:#923762;border-radius:50%;';
+      if(!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)animation=node.animate?.([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:state==='processing'?750:1800,iterations:Infinity});
+    }
+    item.blocks[0].before(node);indicators.set(item.article,{...item,node,state,animation});
+  }
   const status={textContent:'Ready. Open the Reel’s comments, then enable.'};
   const toggle={textContent:'Enable live rewrites',setAttribute(){}};
   const scope={checked:false};
@@ -21,7 +41,7 @@
     for(const [b,display] of item.hidden) b.style.display=display;
     item.overlay.remove();active.delete(article);
   }
-  function restoreAll(){for(const [a,item] of active)restore(a,item);}
+  function restoreAll(){for(const [a,item] of active)restore(a,item);for(const a of indicators.keys())clearIndicator(a);}
   function switchMode(){enabled=!enabled;epoch++; if(!enabled)restoreAll();toggle.textContent=enabled?'Show originals / pause':'Enable live rewrites';toggle.setAttribute('aria-pressed',String(enabled));status.textContent=enabled?'Looking for visible comments…':'Originals restored. No new requests; an in-flight request may finish.';if(enabled)tick();}
   globalThis.pinkGlassesLive={toggle:switchMode};
   function uiMessage(message,sender,reply){
@@ -67,7 +87,8 @@
   }
   function apply(item,rewrite){
     if(!enabled||closed||!item.article.isConnected||active.has(item.article)||item.label!==item.article.getAttribute('aria-label')||item.blocks.some((b,i)=>!b.isConnected||b.textContent!==item.texts[i]))return;
-    if(rewrite===item.text)return; // Model returned unchanged text; no display change needed.
+    if(rewrite===item.text){indicate(item,'unchanged');return;}
+    clearIndicator(item.article);
     const overlay=document.createElement('div');overlay.dataset.pinkRewrite='true';overlay.style.cssText='background:#fff0f8;color:#452039;padding:9px;border-radius:8px;white-space:pre-wrap';
     overlay.append(document.createTextNode(restoreMentions(rewrite,item.redactor)));item.blocks[0].before(overlay);
     const hidden=item.blocks.map(b=>[b,b.style.display]);item.blocks.forEach(b=>b.style.display='none');
@@ -75,8 +96,12 @@
   }
   async function tick(){
     if(closed)return;
-    if(location.href!==pageUrl){enabled=false;epoch++;restoreAll();toggle.textContent='Page changed — close & reopen';status.textContent='Paused after navigation. Reopen on the intended Reel.';return;}
+    if(location.href!==pageUrl){
+      pageUrl=location.href;epoch++;restoreAll();cache.clear();coverage=null;total=0;collectUntil=0;nextPromptCheck=0;
+      status.textContent=enabled?'Page changed. Looking for comments…':'Ready. Open comments, then enable.';
+    }
     for(const [a,item] of active) if(!a.isConnected||a.getAttribute('aria-label')!==item.label||item.blocks.some((b,i)=>!b.isConnected||b.textContent!==item.texts[i]))restore(a,item);
+    for(const [a,item] of indicators)if(!a.isConnected||a.getAttribute('aria-label')!==item.label||item.blocks.some((b,i)=>!b.isConnected||b.textContent!==item.texts[i])||(!scope.checked&&!isVisible(a)&&item.state==='queued'))clearIndicator(a);
     if(!enabled||busy)return;
     if(Date.now()>=nextPromptCheck){
       busy=true;
@@ -108,9 +133,9 @@
       if(!item||item.skip){coverage[item?.skip||'unsupported']++;continue;}
       if(cache.has(item.text)){
         const rewrite=cache.get(item.text);
-        if(rewrite===item.text)coverage.unchanged++;
+        if(rewrite===item.text){apply(item,rewrite);coverage.unchanged++;}
         else {apply(item,rewrite);if(active.has(a))coverage.rewritten++;else coverage.unsupported++;}
-      }else {pending.push(item);coverage.queued++;}
+      }else {indicate(item,'queued');pending.push(item);coverage.queued++;}
     }
     if(!pending.length){status.textContent=coverage.detected?`${active.size} displayed rewrites · ${total} processed this session. ${coverage.expanding?'Expanding shortened comments…':'Scan complete for detected comments in the selected scope.'}`:'No supported comment containers detected. Open the Reel’s comments; Facebook layouts can vary.';return;}
     if(Date.now()<nextRequest){status.textContent=`${active.size} displayed · waiting ${Math.ceil((nextRequest-Date.now())/1000)}s before next batch`;return;}
@@ -120,6 +145,7 @@
     for(const item of pending){if(batch.length>=20)break;if(chars+item.text.length>12000)continue;batch.push(item);chars+=item.text.length;}
     const generation=epoch,requestSettings={...settings};collectUntil=0;
     busy=true;status.textContent=`Rewriting batch of ${batch.length} comments…`;
+    for(const item of batch)indicate(item,'processing');
     try {
       const result=await chrome.runtime.sendMessage({type:'rewrite',settings:requestSettings,comments:batch.map((b,i)=>({id:String(i),text:b.text}))});
       if(!result?.ok)throw Error(result?.error||'No helper response.');
