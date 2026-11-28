@@ -2,7 +2,7 @@
   // Conservative desktop adapter: require a comment permalink or a reply action
   // plus a timestamp. Captions, inbox messages and suggested accounts are excluded.
   function isCommentLink(href){try{return /^https:\/\/(www\.)?instagram\.com\/(?:p|reel)\/[^/]+\/(?:c|comments)\/\d+\/?$/.test(new URL(href,'https://www.instagram.com').href);}catch{return false;}}
-  function isReply(text){return /^(Reply|Répondre)$/i.test(text.trim());}
+  function isReply(text){return /^(Reply|Répondre|Responder)$/i.test(text.trim());}
   function discover(doc){
     const records=new Map();
     for(const row of doc.querySelectorAll('article li, [role="dialog"] li')){

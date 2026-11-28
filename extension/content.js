@@ -1,6 +1,6 @@
 (() => {
   if(globalThis.pinkGlassesLive)return;
-  if(document.getElementById('fb-diplomatic-panel')) {alert('Close the older diplomatic bookmark panel before starting the live version.');return;}
+  if(document.getElementById('fb-diplomatic-panel')) {alert('Feche o painel do marcador antigo antes de iniciar a versão ao vivo.');return;}
   let enabled=false,closed=false,busy=false,nextRequest=0,epoch=0,total=0,collectUntil=0;
   const settings={annoyance:0,clown:0,echo:0,politeness:1};
   const {createRedactor,restoreMentions,isExpandLabel}=globalThis.pinkCommentUtils;
@@ -9,7 +9,7 @@
   let instagramRecords=new Map();
   let promptRevision=null,nextPromptCheck=0;
   function acceptRevision(revision){
-    if(!revision)throw Error('Restart the updated helper once to enable live prompt updates.');
+    if(!revision)throw Error('Reinicie o programa auxiliar atualizado uma vez para ativar as atualizações de prompt ao vivo.');
     if(promptRevision!==null&&revision!==promptRevision){epoch++;restoreAll();cache.clear();collectUntil=0;}
     promptRevision=revision;
   }
@@ -26,7 +26,7 @@
     const previous=indicators.get(item.article);
     if(previous?.state===state&&previous.node.isConnected)return;
     clearIndicator(item.article);
-    const label=state==='unchanged'?'Pink Glasses: processed — no wording changes (not a fact check)':state==='processing'?'Pink Glasses: processing comment':'Pink Glasses: queued for processing';
+    const label=state==='unchanged'?'Pink Glasses: processado — sem alterações no texto (não é checagem de fatos)':state==='processing'?'Pink Glasses: processando comentário':'Pink Glasses: na fila de processamento';
     const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const styled=item.blocks.map(block=>{
       const saved={block,cssText:block.style.cssText,title:block.title};
@@ -39,17 +39,17 @@
     });
     indicators.set(item.article,{...item,node:item.blocks[0],state,styled});
   }
-  const status={textContent:'Ready. Open comments on a post or Reel, then enable.'};
-  const toggle={textContent:'Enable live rewrites',setAttribute(){}};
+  const status={textContent:'Pronto. Abra os comentários de uma publicação ou Reel e ative a reescrita.'};
+  const toggle={textContent:'Ativar reescrita ao vivo',setAttribute(){}};
   const scope={checked:false};
   let coverage=null;
-  function settingsChanged(){epoch++;restoreAll();cache.clear();collectUntil=0;status.textContent='Settings changed. '+(enabled?'Preparing new rewrites…':'Enable to apply.');}
+  function settingsChanged(){epoch++;restoreAll();cache.clear();collectUntil=0;status.textContent='Configurações alteradas. '+(enabled?'Preparando novas reescritas…':'Ative para aplicar.');}
   function restore(article,item) {
     for(const [b,display] of item.hidden) b.style.display=display;
     item.overlay.remove();active.delete(article);
   }
   function restoreAll(){for(const [a,item] of active)restore(a,item);for(const a of indicators.keys())clearIndicator(a);}
-  function switchMode(){enabled=!enabled;epoch++; if(!enabled)restoreAll();toggle.textContent=enabled?'Show originals / pause':'Enable live rewrites';toggle.setAttribute('aria-pressed',String(enabled));status.textContent=enabled?'Looking for visible comments…':'Originals restored. No new requests; an in-flight request may finish.';if(enabled)tick();}
+  function switchMode(){enabled=!enabled;epoch++; if(!enabled)restoreAll();toggle.textContent=enabled?'Ver originais / pausar':'Ativar reescrita ao vivo';toggle.setAttribute('aria-pressed',String(enabled));status.textContent=enabled?'Procurando comentários visíveis…':'Originais restaurados. Nenhuma nova solicitação será enviada; uma solicitação em andamento pode terminar.';if(enabled)tick();}
   globalThis.pinkGlassesLive={toggle:switchMode};
   function uiMessage(message,sender,reply){
     if(sender.id!==chrome.runtime.id||sender.url!==chrome.runtime.getURL('popup.html'))return;
@@ -57,7 +57,7 @@
     if(message.type==='pink-toggle')switchMode();
     if(message.type==='pink-settings'){
       const s=message.settings;
-      if(!s||!['annoyance','clown','echo','politeness'].every(k=>Number.isInteger(s[k])&&s[k]<=(k==='politeness'?1:3)&&s[k]>=(k==='echo'?-3:k==='politeness'?-1:0))||typeof message.loaded!=='boolean'){reply({error:'Invalid settings'});return;}
+      if(!s||!['annoyance','clown','echo','politeness'].every(k=>Number.isInteger(s[k])&&s[k]<=(k==='politeness'?1:3)&&s[k]>=(k==='echo'?-3:k==='politeness'?-1:0))||typeof message.loaded!=='boolean'){reply({error:'Configurações inválidas'});return;}
       if(Object.keys(settings).some(k=>settings[k]!==s[k])){Object.assign(settings,s);settingsChanged();}
       scope.checked=message.loaded;
     }
@@ -105,7 +105,7 @@
     if(closed)return;
     if(location.href!==pageUrl){
       pageUrl=location.href;epoch++;restoreAll();cache.clear();coverage=null;total=0;collectUntil=0;nextPromptCheck=0;
-      status.textContent=enabled?'Page changed. Looking for comments…':'Ready. Open comments, then enable.';
+      status.textContent=enabled?'Página alterada. Procurando comentários…':'Pronto. Abra os comentários e ative a reescrita.';
     }
     for(const [a,item] of active) if(!a.isConnected||a.getAttribute('aria-label')!==item.label||item.blocks.some((b,i)=>!b.isConnected||b.textContent!==item.texts[i]))restore(a,item);
     for(const [a,item] of indicators)if(!a.isConnected||a.getAttribute('aria-label')!==item.label||item.blocks.some((b,i)=>!b.isConnected||b.textContent!==item.texts[i])||(!scope.checked&&!isVisible(a)&&item.state==='queued'))clearIndicator(a);
@@ -114,15 +114,15 @@
       busy=true;
       try {
         const health=await chrome.runtime.sendMessage({type:'health'});
-        if(!health?.ok)throw Error(health?.error||'Helper unavailable.');
+        if(!health?.ok)throw Error(health?.error||'Programa auxiliar indisponível.');
         if(closed)return;
         acceptRevision(health.promptRevision);nextPromptCheck=Date.now()+5000;
-      } catch(e){if(!closed){enabled=false;epoch++;restoreAll();toggle.textContent='Resume live rewrites';status.textContent=`Paused: ${e.message}`;}return;}
+      } catch(e){if(!closed){enabled=false;epoch++;restoreAll();toggle.textContent='Retomar reescrita ao vivo';status.textContent=`Pausado: ${e.message}`;}return;}
       finally{busy=false;}
       if(!enabled||closed)return;
     }
     if(instagram)instagramRecords=globalThis.pinkInstagramComments.discover(document);
-    const articles=instagram?[...instagramRecords.keys()]:[...document.querySelectorAll('[role="article"]')].filter(a=>/^(Comment by |Reply by |Commentaire de |Réponse de )/i.test(a.getAttribute('aria-label')||''));
+    const articles=instagram?[...instagramRecords.keys()]:[...document.querySelectorAll('[role="article"]')].filter(a=>/^(Comment by |Reply by |Commentaire de |Réponse de |Comentário de |Resposta de )/i.test(a.getAttribute('aria-label')||''));
     const names=new Set(articles.map(a=>instagram?instagramRecords.get(a)?.author:a.querySelector('a')?.textContent.trim()).filter(Boolean));
     const pending=[];
     coverage={detected:articles.length,rewritten:0,unchanged:0,queued:0,offscreen:0,expanding:0,collapsed:0,tooLong:0,unsupported:0};
@@ -145,29 +145,29 @@
         else {apply(item,rewrite);if(active.has(a))coverage.rewritten++;else coverage.unsupported++;}
       }else {indicate(item,'queued');pending.push(item);coverage.queued++;}
     }
-    if(!pending.length){status.textContent=coverage.detected?`${active.size} displayed rewrites · ${total} processed this session. ${coverage.expanding?'Expanding shortened comments…':'Scan complete for detected comments in the selected scope.'}`:'No supported comment containers detected. Open the post or Reel comments; supported layouts can vary.';return;}
-    if(Date.now()<nextRequest){status.textContent=`${active.size} displayed · waiting ${Math.ceil((nextRequest-Date.now())/1000)}s before next batch`;return;}
+    if(!pending.length){status.textContent=coverage.detected?`${active.size} reescritas exibidas · ${total} processados nesta sessão. ${coverage.expanding?'Expandindo comentários truncados…':'Análise concluída para os comentários detectados no escopo selecionado.'}`:'Nenhum bloco de comentários compatível foi detectado. Abra os comentários da publicação ou Reel; os layouts compatíveis podem variar.';return;}
+    if(Date.now()<nextRequest){status.textContent=`${active.size} exibidos · aguardando ${Math.ceil((nextRequest-Date.now())/1000)}s para o próximo lote`;return;}
     if(!collectUntil)collectUntil=Date.now()+4000;
-    if(pending.length<20&&Date.now()<collectUntil){status.textContent=`Collecting batch: ${pending.length} comments ready…`;return;}
+    if(pending.length<20&&Date.now()<collectUntil){status.textContent=`Montando lote: ${pending.length} comentários prontos…`;return;}
     const batch=[];let chars=0;
     for(const item of pending){if(batch.length>=20)break;if(chars+item.text.length>12000)continue;batch.push(item);chars+=item.text.length;}
     const generation=epoch,requestSettings={...settings};collectUntil=0;
-    busy=true;status.textContent=`Rewriting batch of ${batch.length} comments…`;
+    busy=true;status.textContent=`Reescrevendo lote de ${batch.length} comentários…`;
     for(const item of batch)indicate(item,'processing');
     try {
       const result=await chrome.runtime.sendMessage({type:'rewrite',settings:requestSettings,comments:batch.map((b,i)=>({id:String(i),text:b.text}))});
       if(closed||epoch!==generation)return;
-      if(!result?.ok)throw Error(result?.error||'No helper response.');
+      if(!result?.ok)throw Error(result?.error||'Sem resposta do programa auxiliar.');
       if(closed)return;
-      if(result.promptRevision!==promptRevision){acceptRevision(result.promptRevision);status.textContent='Prompt updated. Preparing fresh rewrites…';return;}
-      if(!Array.isArray(result.rewrites)||result.rewrites.length!==batch.length)throw Error('Incomplete rewrite response.');
+      if(result.promptRevision!==promptRevision){acceptRevision(result.promptRevision);status.textContent='Prompt atualizado. Preparando novas reescritas…';return;}
+      if(!Array.isArray(result.rewrites)||result.rewrites.length!==batch.length)throw Error('Resposta de reescrita incompleta.');
       const ids=new Set();
-      for(const row of result.rewrites){if(!/^\d+$/.test(row.id)||Number(row.id)>=batch.length||ids.has(row.id)||typeof row.text!=='string')throw Error('Invalid rewrite response.');ids.add(row.id);}
+      for(const row of result.rewrites){if(!/^\d+$/.test(row.id)||Number(row.id)>=batch.length||ids.has(row.id)||typeof row.text!=='string')throw Error('Resposta de reescrita inválida.');ids.add(row.id);}
       for(const row of result.rewrites)restoreMentions(row.text,batch[Number(row.id)].redactor);
       for(const row of result.rewrites){const item=batch[Number(row.id)];if(epoch===generation){cache.set(item.text,row.text);if(enabled)apply(item,row.text);}}
       total+=batch.length;
-      if(enabled&&epoch===generation)status.textContent=`${active.size} displayed · ${result.requests}/${result.maxRequests} helper requests`;
-    } catch(e){if(!closed&&epoch===generation){enabled=false;epoch++;restoreAll();toggle.textContent='Resume live rewrites';status.textContent=`Paused: ${e.message}`;}}
+      if(enabled&&epoch===generation)status.textContent=`${active.size} exibidos · ${result.requests}/${result.maxRequests} solicitações ao programa auxiliar`;
+    } catch(e){if(!closed&&epoch===generation){enabled=false;epoch++;restoreAll();toggle.textContent='Retomar reescrita ao vivo';status.textContent=`Pausado: ${e.message}`;}}
     finally{busy=false;nextRequest=Date.now()+16000;}
   }
   const clock=setInterval(tick,1000);

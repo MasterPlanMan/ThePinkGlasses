@@ -30,7 +30,7 @@ test('toolbar state survives popup reopen and only accepts extension popup messa
  send({type:'pink-settings',settings,loaded:true});
  // A newly opened popup asks for state rather than resetting the content script.
  const reopened=send({type:'pink-state'});assert.equal(reopened.settings.clown,2);assert.equal(reopened.settings.politeness,-1);assert.equal(reopened.loaded,true);
- assert.equal(send({type:'pink-settings',settings:{...settings,echo:99},loaded:true}).error,'Invalid settings');
+ assert.equal(send({type:'pink-settings',settings:{...settings,echo:99},loaded:true}).error,'Configurações inválidas');
  assert.equal(send({type:'pink-toggle'},{id:'test',url:'https://www.facebook.com/'}),undefined);
  assert.equal(send({type:'pink-state'}).enabled,false);
  assert.equal(send({type:'pink-toggle'}).enabled,true);

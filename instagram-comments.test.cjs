@@ -3,7 +3,7 @@ const {discover,isCommentLink,isReply}=require('./extension/instagram-comments.j
 test('Instagram link and reply detection excludes unrelated actions and hosts',()=>{
  assert.ok(isCommentLink('/p/ABC/c/123/'));assert.ok(isCommentLink('/reel/ABC/comments/123/'));
  for(const href of ['/p/ABC/','/direct/inbox/','https://instagram.com.evil.example/p/ABC/c/123/','https://example.com/p/ABC/c/123/'])assert.equal(isCommentLink(href),false);
- assert.ok(isReply('Répondre'));assert.equal(isReply('View 5 replies'),false);assert.equal(isReply('Like'),false);
+ assert.ok(isReply('Répondre'));assert.ok(isReply('Responder'));assert.equal(isReply('Ver 5 respostas'),false);assert.equal(isReply('View 5 replies'),false);assert.equal(isReply('Like'),false);
 });
 test('Instagram adapter extracts comment bodies, excluding captions and nested reply content',()=>{
  function row({reply=false,permalink=false,nested=false}={}){
