@@ -1,0 +1,25 @@
+Live prompt updates
+
+Edit prompt.json alongside helper.cjs. Save valid JSON with four nonempty strings:
+base: shared rewriting instructions
+style: instructions for annoyance and clown controls
+original: instructions when echo chamber is centered
+echo: instructions when viewpoint transformation is enabled
+
+Supported template fields: {{annoyance}}, {{clown}}, {{direction}}, {{strength}}.
+Keep name-placeholder preservation and JSON-output instructions in the base prompt.
+
+The helper reads this file for each local health check and rewrite request.
+The extension checks every five seconds while live rewrites are enabled.
+Prompt changes clear displayed rewrites and browser cache. Helper cache entries
+are keyed by prompt revision, so old results cannot serve a new prompt.
+An in-flight request uses its original prompt snapshot; the next check detects
+new edits. New rewrites obey the existing pacing and 100-request session cap.
+Local health checks do not call Gemini or consume that cap.
+
+No helper restart, new pairing code, extension reload, or Facebook refresh is
+needed for future prompt-only edits. Helper code changes still need a restart.
+Invalid or missing prompt files pause rewrites. Fix the file and click Resume.
+
+One-time upgrade to version 1.2.0: restart the helper, reload the extension in
+chrome://extensions, save the new pairing code, and refresh Facebook.

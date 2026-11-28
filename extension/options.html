@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Pink Glasses settings</title>
+<style>body{font:17px/1.6 system-ui;max-width:650px;margin:50px auto;padding:20px;background:#fff4fa;color:#402238}input{width:95%;padding:12px}button{padding:12px;margin:14px 5px 0 0}#status{white-space:pre-wrap}</style>
+<h1>Pair your local helper</h1><p>Start <b>start-helper.cmd</b>, enter your Gemini key in its terminal, and paste the <b>pairing code</b> it prints here.</p>
+<label>Helper pairing code (not your Gemini API key)<input id="pairing" type="password" autocomplete="off"></label>
+<button id="save">Save and test connection</button><p id="status" role="status"></p>
+<p>The Gemini key stays in the helper’s memory. Only the temporary pairing code is stored by this extension. Restarting the helper produces a new code.</p>
+<p>Prompt changes do not require restarting: edit <b>live/prompt.json</b> and save valid JSON. While enabled, Pink Glasses checks for changes every five seconds and regenerates old rewrites within the normal request limits. These checks make no Gemini requests. If the file is invalid, fix it and click Resume. Pausing rewrites also pauses prompt checks.</p>
+<p>Pin the pink glasses icon using Chrome’s Extensions menu. On a Facebook Reel, open comments and click the icon, then choose <b>Enable live rewrites</b>.</p>
+<p>Open <b>Style and batching</b> in the toolbar popup for politeness (Vulgar, As is, Polite), annoyance, clown, and left–right echo chamber controls. Polite is the default; As is preserves the original level of swearing. Center preserves viewpoints; moving left or right deliberately transforms opinions as local parody. Pink backgrounds identify rewritten text. Settings stay with this tab when the popup closes and reset when Facebook is refreshed.</p>
+<p>Requests batch up to 20 comments or 12,000 characters. Enable <b>Batch all already-loaded comments</b> to include offscreen comments. “See more” is expanded automatically in the selected scope; additional comments and replies are not loaded. Mention names are restored locally after rewriting. Changing styles may require new requests.</p>
+<p>Enabled comments are sent to Google for rewriting. Profile links and author labels are excluded; basic redaction is not guaranteed anonymization. Use on public discussion only. Free-tier content may be used to improve Google products. The extension does not post or change comments on Facebook.</p>
+<script src="options.js"></script></html>
