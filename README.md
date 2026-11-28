@@ -37,6 +37,10 @@ Requires desktop Chrome and a Gemini API key. The Windows launcher prepares its 
 
 Settings remain with the tab when the popup closes. Pause restores originals. Refreshing Facebook resets the tab session. No comments are posted or edited on Facebook.
 
+## Instagram support (experimental)
+
+Desktop Instagram comments now use a separate detector. Open a public post or Reel and its comments, then enable Pink Glasses. The adapter requires recognizable comment structure; captions, messages, likes, and unloaded replies are outside its scope. Fixture tests pass, but live validation against the current Instagram layout is still pending. If detection finds no comments, the popup reports it rather than rewriting arbitrary page text.
+
 ## Comment progress
 
 Pulsing gray means queued or processing; pale green means processed with no wording changes; pink means rewritten. Green is not a fact check. Switch between Reels in the same tab to keep scanning automatically. After a full page refresh or in a new tab, enable again. Open **Why are some comments unchanged?** in the popup for skipped, queued, and offscreen counts.

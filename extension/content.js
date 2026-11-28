@@ -5,6 +5,8 @@
   const settings={annoyance:0,clown:0,echo:0,politeness:1};
   const {createRedactor,restoreMentions,isExpandLabel}=globalThis.pinkCommentUtils;
   const expansions=new WeakMap();
+  const instagram=/(^|\.)instagram\.com$/.test(location.hostname||'');
+  let instagramRecords=new Map();
   let promptRevision=null,nextPromptCheck=0;
   function acceptRevision(revision){
     if(!revision)throw Error('Restart the updated helper once to enable live prompt updates.');
@@ -37,7 +39,7 @@
     });
     indicators.set(item.article,{...item,node:item.blocks[0],state,styled});
   }
-  const status={textContent:'Ready. Open the Reel’s comments, then enable.'};
+  const status={textContent:'Ready. Open comments on a post or Reel, then enable.'};
   const toggle={textContent:'Enable live rewrites',setAttribute(){}};
   const scope={checked:false};
   let coverage=null;
@@ -64,7 +66,7 @@
   chrome.runtime.onMessage.addListener(uiMessage);
 
   function isVisible(el){const r=el.getBoundingClientRect();return r.height>0 && r.width>0 && r.bottom>0 && r.top<innerHeight && r.right>0 && r.left<innerWidth && getComputedStyle(el).visibility!=='hidden';}
-  function own(article,el){return el.closest('[role="article"]')===article;}
+  function own(article,el){return instagram?el.closest('li')===article:el.closest('[role="article"]')===article;}
   function expanders(article){return [...article.querySelectorAll('button,[role="button"]')].filter(b=>own(article,b)&&!b.closest('[data-pink-rewrite],[contenteditable="true"]')&&isExpandLabel(b.textContent));}
   function expand(article){
     const buttons=expanders(article);if(!buttons.length)return false;
@@ -78,7 +80,7 @@
   }
   function read(article,names) {
     if(expanders(article).length)return null;
-    const candidates=[...article.querySelectorAll('[dir="auto"]')].filter(el=>own(article,el)&&!el.closest('a,button,[role="button"],[contenteditable="true"]')&&!el.querySelector('[role="article"],[contenteditable="true"]')&&!el.closest('[data-pink-rewrite]')&&el.textContent.trim());
+    const candidates=instagram?(instagramRecords.get(article)?.blocks||[]):[...article.querySelectorAll('[dir="auto"]')].filter(el=>own(article,el)&&!el.closest('a,button,[role="button"],[contenteditable="true"]')&&!el.querySelector('[role="article"],[contenteditable="true"]')&&!el.closest('[data-pink-rewrite]')&&el.textContent.trim());
     const blocks=candidates.filter(el=>!candidates.some(other=>other!==el&&other.contains(el)));
     if(!blocks.length)return {skip:'unsupported'};
     const texts=blocks.map(b=>b.textContent);
@@ -119,8 +121,9 @@
       finally{busy=false;}
       if(!enabled||closed)return;
     }
-    const articles=[...document.querySelectorAll('[role="article"]')].filter(a=>/^(Comment by |Reply by |Commentaire de |Réponse de )/i.test(a.getAttribute('aria-label')||''));
-    const names=new Set(articles.map(a=>a.querySelector('a')?.textContent.trim()).filter(Boolean));
+    if(instagram)instagramRecords=globalThis.pinkInstagramComments.discover(document);
+    const articles=instagram?[...instagramRecords.keys()]:[...document.querySelectorAll('[role="article"]')].filter(a=>/^(Comment by |Reply by |Commentaire de |Réponse de )/i.test(a.getAttribute('aria-label')||''));
+    const names=new Set(articles.map(a=>instagram?instagramRecords.get(a)?.author:a.querySelector('a')?.textContent.trim()).filter(Boolean));
     const pending=[];
     coverage={detected:articles.length,rewritten:0,unchanged:0,queued:0,offscreen:0,expanding:0,collapsed:0,tooLong:0,unsupported:0};
     let expanding=0,clicked=0;
@@ -142,7 +145,7 @@
         else {apply(item,rewrite);if(active.has(a))coverage.rewritten++;else coverage.unsupported++;}
       }else {indicate(item,'queued');pending.push(item);coverage.queued++;}
     }
-    if(!pending.length){status.textContent=coverage.detected?`${active.size} displayed rewrites · ${total} processed this session. ${coverage.expanding?'Expanding shortened comments…':'Scan complete for detected comments in the selected scope.'}`:'No supported comment containers detected. Open the Reel’s comments; Facebook layouts can vary.';return;}
+    if(!pending.length){status.textContent=coverage.detected?`${active.size} displayed rewrites · ${total} processed this session. ${coverage.expanding?'Expanding shortened comments…':'Scan complete for detected comments in the selected scope.'}`:'No supported comment containers detected. Open the post or Reel comments; supported layouts can vary.';return;}
     if(Date.now()<nextRequest){status.textContent=`${active.size} displayed · waiting ${Math.ceil((nextRequest-Date.now())/1000)}s before next batch`;return;}
     if(!collectUntil)collectUntil=Date.now()+4000;
     if(pending.length<20&&Date.now()<collectUntil){status.textContent=`Collecting batch: ${pending.length} comments ready…`;return;}

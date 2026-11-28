@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Pink Glasses — Live Diplomatic Comments",
-  "version": "1.6.0",
-  "description": "Rewrite visible Facebook comments locally on screen through your Gemini helper.",
+  "version": "1.7.0",
+  "description": "Rewrite visible Facebook and Instagram comments locally on screen through your Gemini helper.",
   "permissions": ["storage", "activeTab", "scripting"],
   "host_permissions": ["http://127.0.0.1/*"],
   "background": {"service_worker": "background.js"},

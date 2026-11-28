@@ -1,8 +1,8 @@
 {
   "name": "pink-glasses",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "private": true,
   "description": "Soften hostile Facebook comments while preserving the original voice.",
   "engines": {"node": ">=22"},
-  "scripts": {"start": "node helper.cjs", "test": "node --test helper.test.cjs comment-utils.test.cjs popup-state.test.cjs prompt-reload.test.cjs setup.test.cjs"}
+  "scripts": {"start": "node helper.cjs", "test": "node --test helper.test.cjs comment-utils.test.cjs popup-state.test.cjs prompt-reload.test.cjs setup.test.cjs instagram-comments.test.cjs"}
 }
