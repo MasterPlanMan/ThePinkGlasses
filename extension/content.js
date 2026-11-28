@@ -153,6 +153,7 @@
     for(const item of batch)indicate(item,'processing');
     try {
       const result=await chrome.runtime.sendMessage({type:'rewrite',settings:requestSettings,comments:batch.map((b,i)=>({id:String(i),text:b.text}))});
+      if(closed||epoch!==generation)return;
       if(!result?.ok)throw Error(result?.error||'No helper response.');
       if(closed)return;
       if(result.promptRevision!==promptRevision){acceptRevision(result.promptRevision);status.textContent='Prompt updated. Preparing fresh rewrites…';return;}

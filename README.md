@@ -37,6 +37,12 @@ Requires desktop Chrome and a Gemini API key. The Windows launcher prepares its 
 
 Settings remain with the tab when the popup closes. Pause restores originals. Refreshing Facebook resets the tab session. No comments are posted or edited on Facebook.
 
+## Comment progress
+
+Pulsing gray means queued or processing; pale green means processed with no wording changes; pink means rewritten. Green is not a fact check. Switch between Reels in the same tab to keep scanning automatically. After a full page refresh or in a new tab, enable again. Open **Why are some comments unchanged?** in the popup for skipped, queued, and offscreen counts.
+
+To update an existing unpacked installation, replace its files, reload Pink Glasses at `chrome://extensions`, and refresh Facebook.
+
 ## Privacy and limits
 
 Comment text goes to Google Gemini. Linked mention labels are replaced with placeholders and restored locally. Other names or identifying details can remain in prose; this is not guaranteed anonymization. Use public discussions only. Google free-tier content may be used to improve its products.
