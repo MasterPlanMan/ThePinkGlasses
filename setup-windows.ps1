@@ -1,5 +1,14 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+function Test-SupportedNodeVersion($output) {
+  foreach ($line in @($output)) {
+    if ([string]$line -match '^v(\d+)\.\d+\.\d+\s*$') {
+      $major = 0
+      if ([int]::TryParse($Matches[1], [ref]$major) -and $major -ge 22) { return $true }
+    }
+  }
+  return $false
+}
 try {
   Set-Location -LiteralPath $PSScriptRoot
   if (!(Test-Path -LiteralPath (Join-Path $PSScriptRoot 'helper.cjs'))) { throw 'Extract the whole ZIP first, then run Start Pink Glasses.cmd from the extracted folder.' }
@@ -11,8 +20,13 @@ try {
   $nodePath = $null
   $existingNode = Get-Command node.exe -ErrorAction SilentlyContinue
   if ($existingNode) {
-    $major = & $existingNode.Source -p 'parseInt(process.versions.node)'
-    if ($LASTEXITCODE -eq 0 -and [int]$major -ge 22) { $nodePath = $existingNode.Source }
+    try {
+      $versionOutput = & $existingNode.Source --version 2>$null
+      if ($LASTEXITCODE -eq 0 -and (Test-SupportedNodeVersion $versionOutput)) { $nodePath = $existingNode.Source }
+    } catch {
+      # An unusable system runtime must not prevent using the private runtime.
+      $nodePath = $null
+    }
   }
   $architecture = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') { 'arm64' } else { 'x64' }
   $runtimeDir = Join-Path $dataDir "runtime-$architecture"
@@ -47,7 +61,7 @@ try {
   }
   $pairFile = Join-Path $dataDir 'pairing.dpapi'
   if (Test-Path -LiteralPath $pairFile) {
-    $securePair = Get-Content -LiteralPath $pairFile -Raw | ConvertTo-SecureString
+    $securePair = (Get-Content -LiteralPath $pairFile -Raw).Trim() | ConvertTo-SecureString
     $pair = [Net.NetworkCredential]::new('', $securePair).Password
     if ($pair -notmatch '^[a-f0-9]{48}$') { throw 'Saved pairing data is invalid.' }
   } else {
@@ -66,6 +80,7 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'The helper stopped. Review the message above and run the launcher again.' }
 } catch {
   Write-Host "Setup stopped: $($_.Exception.Message)" -ForegroundColor Red
+  Write-Host "Installer step: line $($_.InvocationInfo.ScriptLineNumber) ($($_.Exception.GetType().Name))."
   exit 1
 } finally {
   Remove-Item Env:PINK_PAIRING_TOKEN -ErrorAction SilentlyContinue
