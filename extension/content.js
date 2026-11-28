@@ -14,23 +14,28 @@
   let pageUrl=location.href;
   const cache=new Map(),active=new Map();
   const indicators=new Map();
-  function clearIndicator(article){const entry=indicators.get(article);if(entry){entry.animation?.cancel();entry.node.remove();indicators.delete(article);}}
+  function clearIndicator(article){
+    const entry=indicators.get(article);if(!entry)return;
+    for(const saved of entry.styled){saved.animation?.cancel();saved.block.style.cssText=saved.cssText;saved.block.title=saved.title;delete saved.block.dataset.pinkIndicator;}
+    indicators.delete(article);
+  }
   function indicate(item,state){
     if(!enabled||!item.article.isConnected)return;
     const previous=indicators.get(item.article);
     if(previous?.state===state&&previous.node.isConnected)return;
     clearIndicator(item.article);
-    const node=document.createElement('span');node.dataset.pinkIndicator=state;
     const label=state==='unchanged'?'Pink Glasses: processed — no wording changes (not a fact check)':state==='processing'?'Pink Glasses: processing comment':'Pink Glasses: queued for processing';
-    node.title=label;node.setAttribute('aria-label',label);node.setAttribute('role','img');
-    node.style.cssText='display:inline-block;vertical-align:middle;margin:3px 6px 3px 0;pointer-events:auto;';
-    let animation;
-    if(state==='unchanged'){node.textContent='✓';node.style.cssText+='color:#16803c;font:bold 17px/1 system-ui;';}
-    else {
-      node.style.cssText+='width:12px;height:12px;border:2px solid #e5c7d8;border-top-color:#923762;border-radius:50%;';
-      if(!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)animation=node.animate?.([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:state==='processing'?750:1800,iterations:Infinity});
-    }
-    item.blocks[0].before(node);indicators.set(item.article,{...item,node,state,animation});
+    const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const styled=item.blocks.map(block=>{
+      const saved={block,cssText:block.style.cssText,title:block.title};
+      block.dataset.pinkIndicator=state;block.title=label;
+      block.style.cssText+=';background:'+(state==='unchanged'?'#edf8ef':'#f1f2f4')+';color:#26332b;padding:9px;border-radius:8px;';
+      if(state!=='unchanged'&&!reducedMotion)saved.animation=block.animate?.([
+        {backgroundColor:'#f1f2f4'},{backgroundColor:'#dce0e5'},{backgroundColor:'#f1f2f4'}
+      ],{duration:2000,iterations:Infinity,easing:'ease-in-out'});
+      return saved;
+    });
+    indicators.set(item.article,{...item,node:item.blocks[0],state,styled});
   }
   const status={textContent:'Ready. Open the Reel’s comments, then enable.'};
   const toggle={textContent:'Enable live rewrites',setAttribute(){}};
