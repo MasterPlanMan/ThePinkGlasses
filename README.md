@@ -65,6 +65,20 @@ Edit `prompt.json`. The running helper reads it automatically and the enabled ex
 
 ## Development
 
+### iPhone Safari testing build
+
+The `ios/` folder contains a ready-to-open Xcode project and a SwiftUI configuration
+app with a native Gemini bridge. Open `ios/PinkGlasses.xcodeproj` on your Mac and
+follow [the iPhone setup guide](ios/README.md). No Windows helper is needed.
+The project has not been compiled on this Windows development machine; Xcode
+compilation, signing, Keychain sharing, and mobile comment detection must be tested
+on your Mac/iPhone before release. UI language: Brazilian Portuguese.
+
+Run `node ios/build-ios.cjs` to sync shared resources, `node --test ios/ios.test.cjs`
+for package/bridge checks, and `build-ios-download.ps1` to make the iPhone source ZIP.
+
+### Desktop development
+
 No third-party runtime packages are required.
 
 ```sh

@@ -1,0 +1,6 @@
+ios/**/*.sh text eol=lf
+ios/**/*.swift text eol=lf
+ios/**/*.plist text eol=lf
+ios/**/*.xcconfig text eol=lf
+ios/**/*.pbxproj text eol=lf
+ios/**/*.xcscheme text eol=lf

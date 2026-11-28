@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Pink Glasses",
+  "version": "1.0.0",
+  "description": "Comentários mais gentis no Safari. Versão de teste para iPhone.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "https://facebook.com/*",
+    "https://www.facebook.com/*",
+    "https://m.facebook.com/*",
+    "https://instagram.com/*",
+    "https://www.instagram.com/*"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ],
+    "persistent": false
+  },
+  "action": {
+    "default_title": "Pink Glasses",
+    "default_popup": "popup.html",
+    "default_icon": "icon128.png"
+  },
+  "icons": {
+    "128": "icon128.png"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  }
+}
