@@ -8,14 +8,14 @@ An experimental Chrome extension with a local Gemini helper. The playful control
 
 ## Setup
 
-Requires desktop Chrome, Node.js 22 or newer, and a Gemini API key.
+Requires desktop Chrome and a Gemini API key. The Windows launcher prepares its own Node.js runtime when needed; macOS/Linux users need Node.js 22 or newer.
 
 1. Download or clone this repository.
-2. Create your own key at https://aistudio.google.com/api-keys.
-3. Run `node helper.cjs`, or double-click `start-helper.cmd` on Windows.
-4. Enter the key privately, then select a text model from the list. Listing does not guarantee model access or free quota.
+2. On Windows, double-click **Start Pink Glasses.cmd**. It opens a visual guide and prepares Node.js automatically if needed, without administrator access. On macOS/Linux, run `node helper.cjs`.
+3. Create your own key at https://aistudio.google.com/api-keys and enter it at the hidden prompt.
+4. Press Enter for the suggested text model, or choose a model number. Listing does not guarantee model access or free quota.
 5. Open `chrome://extensions`, enable Developer mode, select **Load unpacked**, and choose this repository's `extension` folder.
-6. Open the extension's **Setup** page. Enter the temporary pairing code printed by the helper and test the connection. Keep the helper running.
+6. The extension's Setup page opens on first installation. When the Windows helper is ready, it copies the pairing code to your clipboard. Paste it and click **Connect**. Keep the helper running.
 7. Pin the icon, open comments on a public Facebook Reel, click the icon, and select **Enable live rewrites**.
 
 ## Controls
@@ -32,7 +32,9 @@ Settings remain with the tab when the popup closes. Pause restores originals. Re
 
 Comment text goes to Google Gemini. Linked mention labels are replaced with placeholders and restored locally. Other names or identifying details can remain in prose; this is not guaranteed anonymization. Use public discussions only. Google free-tier content may be used to improve its products.
 
-The key and rewrite cache stay in helper memory. Chrome stores the temporary pairing code. Restarting the helper generates a new code. No keys or pairing codes are included in this repository.
+The key and rewrite cache stay in helper memory. Enter the Gemini key each time you start the helper. Chrome stores the pairing code. The Windows launcher keeps the same code across restarts, encrypted with Windows DPAPI in `%LOCALAPPDATA%\PinkGlasses\pairing.dpapi`, restricted to the current Windows user and SYSTEM. It also remembers the model in `preferences.json`. Direct Node launches still generate temporary pairing codes. No keys or pairing codes are included in this repository.
+
+The launcher downloads Node 24 LTS only from `nodejs.org` and checks the archive against the official SHA-256 checksum before running it. The local runtime is kept under `%LOCALAPPDATA%\PinkGlasses`; it does not change system PATH or install a service. The launcher uses a process-scoped PowerShell execution-policy override, without changing the machine's policy. Uninstall by removing the Chrome extension, stopping the helper, and deleting the extracted project and this local app-data folder.
 
 Batches contain up to 20 comments / 12,000 characters. A helper session permits up to 100 rewrite requests, at least 15 seconds apart. This does not guarantee free use: check your project's pricing and limits. Prompt or setting changes can use additional requests. The extension expands “See more” but does not fetch new comment pages or reply threads.
 
@@ -50,7 +52,7 @@ No third-party runtime packages are required.
 npm test
 ```
 
-Tests use mock model responses and local loopback servers. They do not call Gemini. `website/` contains the static public page and its download; it can be served by any static HTTP server.
+Tests use mock model responses and local loopback servers. They do not call Gemini. `website/` contains the static public page and its download; it can be served by any static HTTP server. Run `build-download.ps1` to rebuild the download from an explicit file allowlist. The Windows first-run download and interactive Chrome installation still require an end-to-end manual check.
 
 Currently supported provider: **Gemini**. OpenAI, Claude, and local-model support are possible future integrations, not implemented features.
 

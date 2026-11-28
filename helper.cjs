@@ -2,6 +2,7 @@
 const http = require('node:http');
 const crypto = require('node:crypto');
 const readline = require('node:readline');
+const {spawn}=require('node:child_process');
 const PORT = 43127;
 const fs = require('node:fs');
 const path = require('node:path');
@@ -132,6 +133,20 @@ async function ask(question, secret=false) {
     if(c==='\u007f'||c==='\b')value=value.slice(0,-1); else if(c>=' ')value+=c;
   }};process.stdin.on('data',onData);});
 }
+function defaultModel(models,saved) {
+  return [saved,'gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-lite-latest',...models.filter(m=>/flash/.test(m)&&!/image|tts|audio|live|robotics/.test(m))].find(m=>models.includes(m)) || models[0];
+}
+function resolveModelChoice(input,models,fallback) {
+  if(!input)return fallback;
+  if(/^\d+$/.test(input))return models[Number(input)-1];
+  return models.includes(input)?input:undefined;
+}
+function copyPairing(token) {
+  if(process.platform!=='win32')return;
+  const child=spawn('powershell.exe',['-NoProfile','-Command','[Console]::In.ReadToEnd() | Set-Clipboard'],{windowsHide:true,stdio:['pipe','ignore','ignore']});
+  child.on('error',()=>{});child.stdin.on('error',()=>{});child.stdin.end(token);
+  child.on('exit',code=>{if(code===0)console.log('Pairing code copied to clipboard. Paste it once in extension Setup.');});
+}
 if(require.main===module) (async()=>{
   const key=process.env.GEMINI_API_KEY || await ask('Paste Gemini API key (hidden; Enter to finish): ',true);
   if(!key) throw Error('No API key supplied.');
@@ -139,15 +154,23 @@ if(require.main===module) (async()=>{
   let models;
   try {models=await listModels(key);} catch(e) {console.error(e.message);process.exitCode=1;return;}
   if(!models.length) {console.error('No generateContent models returned for this key.');process.exitCode=1;return;}
-  console.log('\nAvailable generation models:\n'+models.join('\n')+'\n\nListing does not guarantee free quota. Choose a text model with a free tier in your project.');
+  let saved;
+  if(process.env.PINK_PREFERENCES_FILE)try{saved=JSON.parse(fs.readFileSync(process.env.PINK_PREFERENCES_FILE,'utf8')).model;}catch{}
+  const fallback=defaultModel(models,saved);
+  console.log('\nAvailable generation models:\n'+models.map((m,i)=>`${i+1}. ${m}`).join('\n')+'\n\nListing does not guarantee access or free quota. Check your project limits.');
   let model=process.env.GEMINI_MODEL || '';
   while(!models.includes(model)) {
     if(model) console.log('That model was not returned for this key.');
-    model=await ask('Model (enter exact name from above): ');
+    model=resolveModelChoice(await ask(`Choose a model number/name, or press Enter for ${fallback}: `),models,fallback);
   }
-  const token=crypto.randomBytes(24).toString('hex');
+  if(process.env.PINK_PREFERENCES_FILE)try{fs.writeFileSync(process.env.PINK_PREFERENCES_FILE,JSON.stringify({model}));}catch{}
+  const remembered=process.env.PINK_PAIRING_TOKEN;
+  const token=/^[a-f0-9]{48}$/.test(remembered||'')?remembered:crypto.randomBytes(24).toString('hex');
   const server=createHelper({token,provider:geminiProvider(key,model),model});
   server.on('error',e=>{console.error(e.code==='EADDRINUSE'?'Helper is already running on port 43127. Close the earlier helper first.':'Could not start helper.');process.exitCode=1;});
-  server.listen(PORT,'127.0.0.1',()=>console.log(`\nPink Glasses helper ready at 127.0.0.1:${PORT}\nModel: ${model}\nPairing code (NOT your Gemini key):\n${token}\n\nPaste this pairing code into extension settings. Keep this window open.\nKey and rewrite cache stay in memory. Ctrl+C stops the helper.\nMaximum 100 API requests this session, at least 15 seconds apart.\nThis cap does not guarantee free use: keep the Google project on its free tier.\n`));
+  server.listen(PORT,'127.0.0.1',()=>{
+    console.log(`\nPink Glasses helper ready at 127.0.0.1:${PORT}\nModel: ${model}\nPairing code (NOT your Gemini key):\n${token}\n\nPaste this pairing code into extension settings. Keep this window open.\n${remembered?'Windows launcher keeps this pairing code for future starts.':'Direct launches generate a new pairing code.'}\nKey and rewrite cache stay in memory. Ctrl+C stops the helper.\nMaximum 100 API requests this session, at least 15 seconds apart.\nThis cap does not guarantee free use: keep the Google project on its free tier.\n`);
+    if(process.env.PINK_GUIDED_SETUP)copyPairing(token);
+  });
 })().catch(()=>{console.error('Setup failed. Run again and provide a key and valid model name.');process.exitCode=1;});
-module.exports={createHelper,geminiProvider,listModels,validateRows,validateOutput,validateSettings,settingsPrompt,loadPrompt,sanitize};
+module.exports={createHelper,geminiProvider,listModels,validateRows,validateOutput,validateSettings,settingsPrompt,loadPrompt,sanitize,defaultModel,resolveModelChoice};

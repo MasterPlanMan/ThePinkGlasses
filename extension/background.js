@@ -1,4 +1,5 @@
 chrome.storage.local.setAccessLevel({accessLevel:'TRUSTED_CONTEXTS'});
+chrome.runtime.onInstalled.addListener(details=>{if(details.reason==='install')chrome.runtime.openOptionsPage();});
 chrome.action.onClicked.addListener(async tab=>{
   if(!/^https:\/\/(www\.)?facebook\.com\//.test(tab.url||'')) {chrome.runtime.openOptionsPage();return;}
   await chrome.scripting.executeScript({target:{tabId:tab.id},files:['comment-utils.js','content.js']});
