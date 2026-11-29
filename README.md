@@ -87,6 +87,16 @@ npm test
 
 Tests use mock model responses and local loopback servers. They do not call Gemini. `website/` contains the static public page and its download; it can be served by any static HTTP server. Run `build-download.ps1` to rebuild the download from an explicit file allowlist. The Windows first-run download and interactive Chrome installation still require an end-to-end manual check.
 
-Currently supported provider: **Gemini**. OpenAI, Claude, and local-model support are possible future integrations, not implemented features.
+Providers: **Gemini**, plus an **OpenAI integration for testing** with GPT-5.4 nano
+and mini. For local desktop testing, set `OPENAI_API_KEY` and optionally
+`OPENAI_MODEL=gpt-5.4-mini`, then run `node start-openai.cjs`. The key stays in the
+local helper. This is separate from the hosted paid iPhone service.
+
+The iPhone app now includes OpenAI model selection and StoreKit credit purchases:
+nano uses 1 credit/comment, mini uses 4 and unlocks after a credit purchase.
+The server keeps the owner's OpenAI key, verifies Apple transactions, and tracks
+balances. **Not deployed or tested with real purchases yet.** See
+[paid-service setup and Apple sandbox checklist](service/README.md).
+Claude and local-model integration remain unimplemented.
 
 Independent project; not affiliated with Meta, Google, OpenAI, or Anthropic.

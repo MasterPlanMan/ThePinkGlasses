@@ -41,6 +41,22 @@ actor GeminiService {
             guard let url = Bundle.main.url(forResource: "prompt", withExtension: "json") else { throw PinkError("Arquivo de prompt ausente no pacote do aplicativo.") }
             let promptData = try Data(contentsOf: url)
             let revision = SHA256.hash(data: promptData).map { String(format: "%02x", $0) }.joined() + config.revision
+            if config.isHosted {
+                guard ["gpt-5.4-nano", "gpt-5.4-mini"].contains(config.model) else { throw PinkError("Escolha nano ou mini no aplicativo.") }
+                if type == "health" {
+                    let account = try await HostedClient.call("account", token: config.key)
+                    return ["ok": true, "model": config.model, "credits": account["credits"] ?? 0,
+                            "requests": 0, "maxRequests": 100, "promptRevision": (account["promptRevision"] as? String ?? "") + config.revision]
+                }
+                let input = try rows(message["comments"]), values = try settings(message["settings"])
+                guard !busy else { throw PinkError("Já existe um lote em processamento. Aguarde.") }
+                busy = true; defer { busy = false }
+                var result = try await HostedClient.call("rewrite", token: config.key, body: ["model": config.model,
+                    "comments": input, "settings": values, "requestID": UUID().uuidString])
+                result["promptRevision"] = (result["promptRevision"] as? String ?? "") + config.revision
+                result["requests"] = 0; result["maxRequests"] = 100
+                return result
+            }
             if type == "health" {
                 return ["ok": true, "model": config.model, "requests": try RequestBudget.use(reserve: false), "maxRequests": 100, "promptRevision": revision]
             }

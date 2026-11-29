@@ -26,7 +26,7 @@ test('Safari bridge accepts supported tab requests, rejects foreign senders and 
 });
 test('Xcode project wires both targets, resource folder, handler, and shared Keychain entitlement',()=>{
  const project=fs.readFileSync(path.join(root,'PinkGlasses.xcodeproj/project.pbxproj'),'utf8');
- for(const file of ['App/PinkGlassesApp.swift','Shared/Configuration.swift','Extension/GeminiService.swift','Extension/RequestBudget.swift','Extension/SafariWebExtensionHandler.swift','Extension/Resources','Extension/prompt.json','App/Info.plist','Extension/Info.plist','Shared/PinkGlasses.entitlements']){
+ for(const file of ['App/PaidView.swift','Shared/HostedClient.swift','App/PinkGlassesApp.swift','Shared/Configuration.swift','Extension/GeminiService.swift','Extension/RequestBudget.swift','Extension/SafariWebExtensionHandler.swift','Extension/Resources','Extension/prompt.json','App/Info.plist','Extension/Info.plist','Shared/PinkGlasses.entitlements']){
   assert.ok(fs.existsSync(path.join(root,file)));assert.ok(project.includes(file));
  }
  assert.match(project,/PBXCopyFilesBuildPhase/);assert.match(project,/com.apple.product-type.app-extension/);

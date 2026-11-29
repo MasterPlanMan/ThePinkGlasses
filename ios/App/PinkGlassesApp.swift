@@ -17,6 +17,10 @@ struct ConfigurationView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("Escolha o serviço") {
+                    NavigationLink("OpenAI · nano / mini · créditos") { PaidView() }
+                    Text("Gemini com sua própria chave continua disponível abaixo. Salvar uma configuração define o serviço usado pelo Safari.").font(.footnote)
+                }
                 Section("Gemini no seu iPhone") {
                     Text("A chave fica no Keychain deste dispositivo. Ela não é enviada ao JavaScript, sincronizada pelo iCloud nem incluída no download.")
                     SecureField(hasSavedKey ? "Nova chave (deixe vazio para manter)" : "Chave de API do Gemini", text: $key)
@@ -44,7 +48,7 @@ struct ConfigurationView: View {
                 }
             }
             .navigationTitle("Pink Glasses")
-            .task { load() }
+            .onAppear { load() }
             .confirmationDialog("Apagar a chave deste iPhone?", isPresented: $showRemove, titleVisibility: .visible) {
                 Button("Apagar chave", role: .destructive) {
                     do { try KeyStore.remove(); key = ""; hasSavedKey = false; status = "Chave apagada. Uma solicitação já em andamento pode terminar." }
@@ -54,12 +58,19 @@ struct ConfigurationView: View {
         }.tint(Color(red: 0.57, green: 0.21, blue: 0.38))
     }
     private func load() {
-        do { if let saved = try KeyStore.load() { model = saved.model; hasSavedKey = true; status = "Chave salva. Abra o Safari para usar a extensão." } }
+        hasSavedKey = false
+        do {
+            if let saved = try KeyStore.load() {
+                if saved.isHosted { key = ""; status = "OpenAI está ativo. Informe uma chave Gemini para trocar de serviço." }
+                else { model = saved.model; hasSavedKey = true; status = "Chave salva. Abra o Safari para usar a extensão." }
+            }
+        }
         catch { status = error.localizedDescription }
     }
     private func save() {
         do {
-            let value = key.isEmpty ? (try KeyStore.load()?.key ?? "") : key
+            let saved = try KeyStore.load()
+            let value = key.isEmpty ? (saved?.isHosted == false ? saved?.key ?? "" : "") : key
             try KeyStore.save(key: value, model: model.trimmingCharacters(in: .whitespacesAndNewlines))
             key = ""; hasSavedKey = true; status = "Configuração salva. A extensão detecta a alteração automaticamente."
         } catch { status = error.localizedDescription }
@@ -67,7 +78,8 @@ struct ConfigurationView: View {
     @MainActor private func verify() async {
         checking = true; defer { checking = false }
         do {
-            let value = key.isEmpty ? (try KeyStore.load()?.key ?? "") : key.trimmingCharacters(in: .whitespacesAndNewlines)
+            let saved = try KeyStore.load()
+            let value = key.isEmpty ? (saved?.isHosted == false ? saved?.key ?? "" : "") : key.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !value.isEmpty, Configuration.validModel(model) else { throw PinkError("Informe a chave e o identificador do modelo.") }
             var request = URLRequest(url: URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(model)")!)
             request.setValue(value, forHTTPHeaderField: "x-goog-api-key"); request.timeoutInterval = 20

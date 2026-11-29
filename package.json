@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "node helper.cjs",
-    "test": "node --test helper.test.cjs comment-utils.test.cjs popup-state.test.cjs prompt-reload.test.cjs setup.test.cjs instagram-comments.test.cjs"
+    "test": "node --test helper.test.cjs comment-utils.test.cjs popup-state.test.cjs prompt-reload.test.cjs setup.test.cjs instagram-comments.test.cjs openai-provider.test.cjs ios/ios.test.cjs",
+    "test:paid": "node --test service/service.test.cjs"
   }
 }

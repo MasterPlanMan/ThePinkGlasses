@@ -11,6 +11,8 @@ struct Configuration: Codable {
     let key: String
     let model: String
     let revision: String
+    let provider: String?
+    var isHosted: Bool { provider == "openai" }
     static func validModel(_ value: String) -> Bool {
         value.range(of: "^[a-zA-Z0-9._-]{1,120}$", options: .regularExpression) != nil
     }
@@ -40,12 +42,13 @@ enum KeyStore {
         }
         return try JSONDecoder().decode(Configuration.self, from: data)
     }
-    static func save(key: String, model: String) throws {
+    static func save(key: String, model: String, provider: String = "gemini") throws {
         let key = key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty, key.count <= 512, key.rangeOfCharacter(from: .whitespacesAndNewlines.union(.controlCharacters)) == nil, Configuration.validModel(model) else {
             throw PinkError("Informe uma chave e um identificador de modelo válidos.")
         }
-        let data = try JSONEncoder().encode(Configuration(key: key, model: model, revision: UUID().uuidString))
+        guard ["gemini", "openai"].contains(provider), provider != "openai" || ["gpt-5.4-nano", "gpt-5.4-mini"].contains(model) else { throw PinkError("Provedor ou modelo inválido.") }
+        let data = try JSONEncoder().encode(Configuration(key: key, model: model, revision: UUID().uuidString, provider: provider))
         let q = try query()
         let attributes: [String: Any] = [kSecValueData as String: data,
             kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]

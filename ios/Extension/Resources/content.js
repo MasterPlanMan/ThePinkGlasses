@@ -167,7 +167,7 @@
       for(const row of result.rewrites)restoreMentions(row.text,batch[Number(row.id)].redactor);
       for(const row of result.rewrites){const item=batch[Number(row.id)];if(epoch===generation){cache.set(item.text,row.text);if(enabled)apply(item,row.text);}}
       total+=batch.length;
-      if(enabled&&epoch===generation)status.textContent=`${active.size} exibidos · ${result.requests}/${result.maxRequests} solicitações ao programa auxiliar`;
+      if(enabled&&epoch===generation)status.textContent=Number.isFinite(result.credits)?`${active.size} exibidos · ${result.credits} créditos restantes`:`${active.size} exibidos · ${result.requests}/${result.maxRequests} solicitações ao programa auxiliar`;
     } catch(e){if(!closed&&epoch===generation){enabled=false;epoch++;restoreAll();toggle.textContent='Retomar reescrita ao vivo';status.textContent=`Pausado: ${e.message}`;}}
     finally{busy=false;nextRequest=Date.now()+16000;}
   }

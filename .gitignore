@@ -13,3 +13,7 @@ ios/Signing.local.xcconfig
 **/xcuserdata/
 *.xcuserstate
 ios/DerivedData/
+*.sqlite*
+*.db
+*.db-shm
+*.db-wal

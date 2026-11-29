@@ -17,6 +17,7 @@ try {
   Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ios/PinkGlasses.xcodeproj/project.pbxproj') -Destination $project
   Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ios/PinkGlasses.xcodeproj/xcshareddata/xcschemes/PinkGlasses.xcscheme') -Destination (Join-Path $project 'xcshareddata/xcschemes')
   # The shared project is already generated; build-ios.cjs is for the full repository.
+  Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'PAID-TESTING.md') -Destination $package
   # Explicit forward-slash entry names make this Windows-created ZIP portable to macOS.
   Add-Type -AssemblyName System.IO.Compression
   Add-Type -AssemblyName System.IO.Compression.FileSystem
