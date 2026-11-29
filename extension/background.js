@@ -1,3 +1,4 @@
+importScripts('i18n.js');
 chrome.storage.local.setAccessLevel({accessLevel:'TRUSTED_CONTEXTS'});
 const helperErrors={
   'Send 1–20 comments.':'Envie de 1 a 20 comentários.',
@@ -28,10 +29,10 @@ function localizeError(message){
 chrome.runtime.onInstalled.addListener(details=>{if(details.reason==='install')chrome.runtime.openOptionsPage();});
 chrome.action.onClicked.addListener(async tab=>{
   if(!/^https:\/\/(www\.)?(facebook|instagram)\.com\//.test(tab.url||'')) {chrome.runtime.openOptionsPage();return;}
-  await chrome.scripting.executeScript({target:{tabId:tab.id},files:['comment-utils.js','instagram-comments.js','content.js']});
+  await chrome.scripting.executeScript({target:{tabId:tab.id},files:['i18n.js','comment-utils.js','instagram-comments.js','content.js']});
 });
 chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
-  const options = sender.url === chrome.runtime.getURL('options.html');
+  const options = sender.id===chrome.runtime.id&&['options.html','popup.html'].some(p=>sender.url===chrome.runtime.getURL(p));
   const facebook = sender.id === chrome.runtime.id && sender.tab && /^https:\/\/(www\.)?(facebook|instagram)\.com\//.test(sender.url||'');
   if(!((options && message.type==='health') || (facebook && ['rewrite','health'].includes(message.type)))) return;
   (async()=>{
@@ -43,6 +44,9 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
       ...(health?{}:{body:JSON.stringify({comments:message.comments,settings:message.settings})}),signal:AbortSignal.timeout(55000)
     });
     const data=await response.json(); if(!response.ok) throw Error(localizeError(data.error)||'Erro no programa auxiliar.');
+    const {language='auto'}=await chrome.storage.local.get('language');PinkI18n.setLocale(PinkI18n.resolve(language,chrome.i18n.getUILanguage()));
+    const usage=data.usage||{plan:'personal',percent:100*(data.maxRequests-data.requests)/data.maxRequests};
+    try{await chrome.action.setTitle({title:PinkI18n.usage(usage)});}catch{}
     sendResponse({ok:true,...data});
   })().catch(e=>sendResponse({ok:false,error:e.message==='Failed to fetch'?'Não foi possível acessar o programa auxiliar. Inicie-o e confira o código de pareamento nas configurações.':e.message}));
   return true;

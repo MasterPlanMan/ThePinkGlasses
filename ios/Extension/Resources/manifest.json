@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Pink Glasses",
-  "version": "1.0.0",
-  "description": "Comentários mais gentis no Safari. Versão de teste para iPhone.",
+  "version": "1.1.0",
+  "description": "Pink Glasses for Safari",
   "permissions": [
+    "storage",
     "activeTab",
     "scripting",
     "nativeMessaging"
@@ -17,6 +18,7 @@
   ],
   "background": {
     "scripts": [
+      "i18n.js",
       "background.js"
     ],
     "persistent": false

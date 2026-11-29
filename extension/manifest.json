@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Pink Glasses — Comentários mais gentis",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "description": "Reescreva comentários do Facebook e Instagram apenas na sua tela, com um programa auxiliar do Gemini.",
   "permissions": [
     "storage",

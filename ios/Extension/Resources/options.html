@@ -1,9 +1,13 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pink Glasses no iPhone</title>
-<style>body{font:17px/1.6 system-ui;background:#fff4fa;color:#452039;max-width:650px;margin:auto;padding:24px}button{font:inherit;background:#923762;color:white;border:0;border-radius:10px;padding:12px}a{color:#923762}#status{background:white;padding:15px;border-radius:10px}</style>
-<h1>Pink Glasses no Safari</h1><p>Abra o aplicativo <b>Pink Glasses</b> na Tela de Início para escolher Gemini com sua própria chave ou OpenAI com créditos (nano ou mini). Não é preciso computador ligado. A opção OpenAI requer o serviço pago configurado.</p>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pink Glasses</title>
+<style>body{font:17px/1.6 system-ui;background:#fff4fa;color:#452039;max-width:650px;margin:auto;padding:24px}button,select{font:inherit;padding:10px;border-radius:10px}a{color:#923762}#status,#usage{display:block;background:white;padding:15px;border-radius:10px}label{display:block;margin-top:16px}</style></head><body>
+<h1>Pink Glasses no Safari</h1><label for="language">Idioma</label><select id="language"><option value="auto">Idioma do dispositivo</option><option value="en">English</option><option value="pt-BR">Português (Brasil)</option><option value="fr">Français</option></select>
+<p>Abra o aplicativo Pink Glasses para configurar o serviço, escolher o modelo e gerenciar sua assinatura.</p>
+<a id="usage" href="pinkglasses://subscription">Uso indisponível</a>
+<p>A porcentagem mostra o saldo do período pago ou os créditos gratuitos restantes. API própria mostra o limite local de solicitações, não a cota do provedor.</p>
+<a href="pinkglasses://subscription">Assinar ou gerenciar assinatura</a>
+<p>Assinatura mensal: 500 créditos, sem acumular. Nano: 1 por comentário. Mini: 4.</p>
 <button id="test">Verificar configuração</button><p id="status" role="status">Verificando…</p>
-<p>No Safari, abra os comentários de uma publicação pública, escolha Pink Glasses no menu da página e ative a reescrita. Permita o acesso ao site quando o Safari solicitar.</p>
-<p>Com Gemini, os textos vão diretamente ao Google e sua chave fica no Keychain. Com OpenAI, os textos passam pelo servidor Pink Glasses e seguem para a OpenAI; a chave do responsável nunca chega ao iPhone. Use apenas discussões públicas. Nada é publicado nas redes sociais.</p>
-<p>Gemini: limite local de 100 solicitações por dia UTC, sem garantia de gratuidade. OpenAI: nano usa 1 crédito por comentário e mini usa 4. Créditos comprados não expiram; falhas de geração são reembolsadas. Ambos têm uma pausa entre lotes.</p>
-<p>Versão de teste: os layouts móveis do Facebook e Instagram precisam de validação. Se nenhum comentário for detectado, experimente “Solicitar Site para Computador” no Safari. Mensagens privadas e legendas não são suportadas.</p>
-<script src="options.js"></script></html>
+<p>Permita o acesso ao site no Safari e ative a reescrita no menu Pink Glasses.</p>
+<p>Toque ou clique no texto rosa para alternar entre original e modificado. Isso não usa créditos.</p>
+<p>Gemini usa sua chave pessoal. OpenAI usa sua conta Pink Glasses. Os textos selecionados são enviados ao serviço escolhido. Use apenas discussões públicas.</p><p>Nenhum texto é publicado ou editado na rede social.</p>
+<script src="i18n.js"></script><script src="locale-ui.js"></script><script src="usage.js"></script><script src="options.js"></script></body></html>

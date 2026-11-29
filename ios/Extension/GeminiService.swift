@@ -36,7 +36,7 @@ actor GeminiService {
     func handle(_ message: [String: Any]) async -> [String: Any] {
         do {
             guard let type = message["type"] as? String, ["health", "rewrite"].contains(type) else { throw PinkError("Operação não permitida.") }
-            guard let config = try KeyStore.load() else { throw PinkError("Abra o aplicativo Pink Glasses e salve sua chave do Gemini.") }
+            guard let config = try KeyStore.load() else { throw PinkError("Abra o aplicativo Pink Glasses e configure um serviço.") }
             guard Configuration.validModel(config.model) else { throw PinkError("Modelo inválido. Atualize a configuração no aplicativo.") }
             guard let url = Bundle.main.url(forResource: "prompt", withExtension: "json") else { throw PinkError("Arquivo de prompt ausente no pacote do aplicativo.") }
             let promptData = try Data(contentsOf: url)
@@ -45,7 +45,7 @@ actor GeminiService {
                 guard ["gpt-5.4-nano", "gpt-5.4-mini"].contains(config.model) else { throw PinkError("Escolha nano ou mini no aplicativo.") }
                 if type == "health" {
                     let account = try await HostedClient.call("account", token: config.key)
-                    return ["ok": true, "model": config.model, "credits": account["credits"] ?? 0,
+                    return ["ok": true, "model": config.model, "credits": account["credits"] ?? 0, "usage": account["usage"] ?? [:],
                             "requests": 0, "maxRequests": 100, "promptRevision": (account["promptRevision"] as? String ?? "") + config.revision]
                 }
                 let input = try rows(message["comments"]), values = try settings(message["settings"])

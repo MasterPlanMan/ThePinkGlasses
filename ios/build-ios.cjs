@@ -3,7 +3,7 @@
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
 const root=__dirname,repo=path.dirname(root),resources=path.join(root,'Extension/Resources');
 fs.mkdirSync(resources,{recursive:true});
-for(const file of ['content.js','comment-utils.js','instagram-comments.js','popup.html','popup.js','icon128.png']){
+for(const file of ['i18n.js','locale-ui.js','usage.js','content.js','comment-utils.js','instagram-comments.js','popup.html','popup.js','icon128.png']){
  let data=fs.readFileSync(path.join(repo,'extension',file));
  if(file.endsWith('.js')||file.endsWith('.html')){
   let s=data.toString();
@@ -13,13 +13,14 @@ for(const file of ['content.js','comment-utils.js','instagram-comments.js','popu
   if(file==='popup.js')s='const chrome=globalThis.browser||globalThis.chrome;\n'+s;
   if(file==='popup.js')s=s.replace('(www\\.)?','((?:www|m)\\.)?');
   if(file==='popup.html')s=s.replace('<meta charset="utf-8">','<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">').replace('width:390px','width:100%;max-width:390px;min-width:280px');
+  if(file==='popup.html')s=s.replace('id="usage" href="options.html" target="_blank"','id="usage" href="pinkglasses://subscription"');
   data=s;
  }
  fs.writeFileSync(path.join(resources,file),data);
 }
 for(const file of ['background.js','options.html','options.js'])fs.copyFileSync(path.join(root,'Web',file),path.join(resources,file));
 fs.copyFileSync(path.join(repo,'prompt.json'),path.join(root,'Extension/prompt.json'));
-fs.writeFileSync(path.join(resources,'manifest.json'),JSON.stringify({manifest_version:3,name:'Pink Glasses',version:'1.0.0',description:'Comentários mais gentis no Safari. Versão de teste para iPhone.',permissions:['activeTab','scripting','nativeMessaging'],host_permissions:['https://facebook.com/*','https://www.facebook.com/*','https://m.facebook.com/*','https://instagram.com/*','https://www.instagram.com/*'],background:{scripts:['background.js'],persistent:false},action:{default_title:'Pink Glasses',default_popup:'popup.html',default_icon:'icon128.png'},icons:{128:'icon128.png'},options_ui:{page:'options.html',open_in_tab:true}},null,2)+'\n');
+fs.writeFileSync(path.join(resources,'manifest.json'),JSON.stringify({manifest_version:3,name:'Pink Glasses',version:'1.1.0',description:'Pink Glasses for Safari',permissions:['storage','activeTab','scripting','nativeMessaging'],host_permissions:['https://facebook.com/*','https://www.facebook.com/*','https://m.facebook.com/*','https://instagram.com/*','https://www.instagram.com/*'],background:{scripts:['i18n.js','background.js'],persistent:false},action:{default_title:'Pink Glasses',default_popup:'popup.html',default_icon:'icon128.png'},icons:{128:'icon128.png'},options_ui:{page:'options.html',open_in_tab:true}},null,2)+'\n');
 const objects={},id=s=>crypto.createHash('sha256').update(s).digest('hex').slice(0,24).toUpperCase();
 function add(name,object){const ref=id(name);objects[ref]=object;return ref;}
 const files={};

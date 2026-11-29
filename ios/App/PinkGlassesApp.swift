@@ -13,6 +13,7 @@ struct ConfigurationView: View {
     @State private var hasSavedKey = false
     @State private var checking = false
     @State private var showRemove = false
+    @State private var showSubscription = false
 
     var body: some View {
         NavigationStack {
@@ -49,6 +50,8 @@ struct ConfigurationView: View {
             }
             .navigationTitle("Pink Glasses")
             .onAppear { load() }
+            .onOpenURL { url in if url.scheme == "pinkglasses" && url.host == "subscription" { showSubscription = true } }
+            .sheet(isPresented: $showSubscription) { NavigationStack { PaidView() } }
             .confirmationDialog("Apagar a chave deste iPhone?", isPresented: $showRemove, titleVisibility: .visible) {
                 Button("Apagar chave", role: .destructive) {
                     do { try KeyStore.remove(); key = ""; hasSavedKey = false; status = "Chave apagada. Uma solicitação já em andamento pode terminar." }

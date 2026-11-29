@@ -3,24 +3,33 @@
 This folder contains a ready-to-open **Xcode project**, a SwiftUI companion app,
 and a Safari Web Extension. No Node installation or Windows helper is needed on
 the phone. Gemini runs directly with the user's key. The new optional OpenAI paid
-mode requires an operator-hosted backend and an App Store Connect consumable.
-The interface is Brazilian Portuguese.
+mode requires an operator-hosted backend and an App Store Connect monthly subscription.
+The extension follows the phone's language (EN/PT-BR/FR), with a saved override.
+The native configuration app is still Brazilian Portuguese.
 
 ## OpenAI credit mode (new, private pilot)
 
 The app's **OpenAI · nano / mini · créditos** screen connects a pilot account,
 shows its balance, selects GPT-5.4 nano (1 credit/comment) or mini (4 credits/comment),
-and buys a credit pack through StoreKit. Initial 500 credits use nano; mini unlocks
-after a verified purchase. The owner's OpenAI key stays on the backend, never in
+and subscribes through StoreKit. The target plan is US$1.99/month for 500 credits,
+without rollover; Apple's product controls the displayed local price. Initial
+500 free credits use nano; mini unlocks during a verified paid period.
+The owner's OpenAI key stays on the backend, never in
 this app. Gemini remains available separately; saving a configuration switches
 the active service. Reconnect the same private account code to recover its balance.
 
 Paid mode is disabled by the `.invalid` service URL until the operator configures
-HTTPS and an Apple product. Follow `service/README.md` in the full GitHub repository
+HTTPS and an Apple monthly subscription product. Follow `service/README.md` in the full GitHub repository
 for backend setup, Apple sandbox testing, and launch prerequisites. No real Apple
 purchase or OpenAI call has been verified in this build. The instructions below
 describe the original direct Gemini mode; its local daily limit does not apply to
 the paid server, which enforces its own credits and global request cap.
+
+The popup usage link (e.g. **Free - 15% left**) opens `pinkglasses://subscription`
+in the containing app. A touch device has no hover tooltip, so the same label is
+always visible in the popup. Desktop browsers also receive the toolbar title.
+Tap/click rewritten text, or use Enter/Space when focused, to compare it with the
+original without another request. Selecting/copying text should not toggle it.
 
 **Build status:** prepared and statically checked on Windows. Apple SDKs and Xcode
 are unavailable here, so the Swift sources have **not been compiled or signed**.

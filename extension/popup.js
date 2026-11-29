@@ -18,17 +18,18 @@ function render(state,values=false){
   document.getElementById('mode').hidden=state.settings.echo===0;
 }
 function error(e){status.textContent=e.message;}
-async function send(type,extra={}){return chrome.tabs.sendMessage(tabId,{type,...extra});}
+async function send(type,extra={}){return chrome.tabs.sendMessage(tabId,{type,language:globalThis.PinkI18n?.locale,...extra});}
 async function update(){updating=true;try{render(await send('pink-settings',{settings:Object.fromEntries(keys.map(k=>[k,Number(document.getElementById(k).value)])),loaded:document.getElementById('loaded').checked}));}catch(e){error(e);}finally{updating=false;}}
 for(const k of keys){const input=document.getElementById(k);input.oninput=()=>showValue(k,input.value);input.onchange=update;}
 document.getElementById('loaded').onchange=update;
 toggle.onclick=async()=>{try{render(await send('pink-toggle'));}catch(e){error(e);}};
 (async()=>{
+  await globalThis.pinkLanguageReady;
   const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
   if(!/^https:\/\/(www\.)?(facebook|instagram)\.com\//.test(tab?.url||''))throw Error('Abra os comentários de uma publicação ou Reel do Facebook ou Instagram e clique no Pink Glasses.');
   tabId=tab.id;let state;
   try{state=await send('pink-state');}catch{}
-  if(!state){await chrome.scripting.executeScript({target:{tabId},files:['comment-utils.js','instagram-comments.js','content.js']});state=await send('pink-state');}
+  if(!state){await chrome.scripting.executeScript({target:{tabId},files:['i18n.js','comment-utils.js','instagram-comments.js','content.js']});state=await send('pink-state');}
   render(state,true);controls.disabled=false;
   poll=setInterval(async()=>{if(updating)return;try{render(await send('pink-state'));}catch(e){clearInterval(poll);controls.disabled=true;error(e);}},1000);
 })().catch(error);

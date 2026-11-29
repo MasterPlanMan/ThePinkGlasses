@@ -15,4 +15,5 @@
 <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
 <key>PinkKeychainGroup</key><string>$(AppIdentifierPrefix)$(PINK_APP_ID).shared</string>
 <key>PinkServiceURL</key><string>$(PINK_SERVICE_URL)</string>
+<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>$(PINK_APP_ID)</string><key>CFBundleURLSchemes</key><array><string>pinkglasses</string></array></dict></array>
 </dict></plist>

@@ -72,7 +72,8 @@ app with a native Gemini bridge. Open `ios/PinkGlasses.xcodeproj` on your Mac an
 follow [the iPhone setup guide](ios/README.md). No Windows helper is needed.
 The project has not been compiled on this Windows development machine; Xcode
 compilation, signing, Keychain sharing, and mobile comment detection must be tested
-on your Mac/iPhone before release. UI language: Brazilian Portuguese.
+on your Mac/iPhone before release. Extension UI: device language with EN/PT-BR/FR
+override. Native configuration app: Brazilian Portuguese.
 
 Run `node ios/build-ios.cjs` to sync shared resources, `node --test ios/ios.test.cjs`
 for package/bridge checks, and `build-ios-download.ps1` to make the iPhone source ZIP.
@@ -92,8 +93,13 @@ and mini. For local desktop testing, set `OPENAI_API_KEY` and optionally
 `OPENAI_MODEL=gpt-5.4-mini`, then run `node start-openai.cjs`. The key stays in the
 local helper. This is separate from the hosted paid iPhone service.
 
-The iPhone app now includes OpenAI model selection and StoreKit credit purchases:
-nano uses 1 credit/comment, mini uses 4 and unlocks after a credit purchase.
+The iPhone app includes OpenAI model selection and a StoreKit monthly subscription:
+nano uses 1 credit/comment, mini uses 4 with a paid subscription. Target plan:
+US$1.99/month for 500 credits per period, without rollover (set the actual Apple price).
+The Safari popup shows Free/Paid and percentage remaining; tapping it opens the app's
+subscription screen. The extension follows device language (English, Brazilian
+Portuguese or French), with a saved manual override. Tap/click pink text to toggle
+original and rewritten wording locally; keyboard Enter/Space works too.
 The server keeps the owner's OpenAI key, verifies Apple transactions, and tracks
 balances. **Not deployed or tested with real purchases yet.** See
 [paid-service setup and Apple sandbox checklist](service/README.md).

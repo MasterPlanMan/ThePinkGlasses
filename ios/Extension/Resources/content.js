@@ -27,7 +27,8 @@
     const previous=indicators.get(item.article);
     if(previous?.state===state&&previous.node.isConnected)return;
     clearIndicator(item.article);
-    const label=state==='unchanged'?'Pink Glasses: processado — sem alterações no texto (não é checagem de fatos)':state==='processing'?'Pink Glasses: processando comentário':'Pink Glasses: na fila de processamento';
+    const sourceLabel=state==='unchanged'?'Pink Glasses: processado — sem alterações no texto (não é checagem de fatos)':state==='processing'?'Pink Glasses: processando comentário':'Pink Glasses: na fila de processamento';
+    const label=globalThis.PinkI18n?.t(sourceLabel)||sourceLabel;
     const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const styled=item.blocks.map(block=>{
       const saved={block,cssText:block.style.cssText,title:block.title};
@@ -55,6 +56,11 @@
   function uiMessage(message,sender,reply){
     if(sender.id!==chrome.runtime.id||sender.url!==chrome.runtime.getURL('popup.html'))return;
     if(!['pink-state','pink-toggle','pink-settings'].includes(message.type))return;
+    if(['en','fr','pt-BR'].includes(message.language)){
+      globalThis.PinkI18n?.setLocale(message.language);
+      for(const item of active.values())item.updateLabel?.();
+      for(const item of indicators.values())for(const saved of item.styled)saved.block.title=globalThis.PinkI18n?.t(saved.block.title)||saved.block.title;
+    }
     if(message.type==='pink-toggle')switchMode();
     if(message.type==='pink-settings'){
       const s=message.settings;
@@ -98,9 +104,21 @@
     if(rewrite===item.text){indicate(item,'unchanged');return;}
     clearIndicator(item.article);
     const overlay=document.createElement('div');overlay.dataset.pinkRewrite='true';overlay.style.cssText='background:#fff0f8;color:#452039;padding:9px;border-radius:8px;white-space:pre-wrap';
-    overlay.append(document.createTextNode(restoreMentions(rewrite,item.redactor)));item.blocks[0].before(overlay);
+    const modified=restoreMentions(rewrite,item.redactor),original=item.texts.join('\n');
+    let showingOriginal=false;
+    overlay.textContent=modified;overlay.setAttribute('role','button');overlay.setAttribute('tabindex','0');
+    const label=()=>{const text=showingOriginal?'Show modified text':'Show original text';overlay.title=globalThis.PinkI18n?.t(text)||text;overlay.setAttribute('aria-label',overlay.title+': '+overlay.textContent);overlay.setAttribute('aria-pressed',String(showingOriginal));};label();
+    const flip=e=>{
+      if(e.type==='click'&&globalThis.getSelection?.()?.toString())return;
+      e.preventDefault();e.stopPropagation();showingOriginal=!showingOriginal;
+      overlay.textContent=showingOriginal?original:modified;
+      overlay.style.backgroundColor=showingOriginal?'#f1f2f4':'#fff0f8';label();
+    };
+    overlay.addEventListener('click',flip);
+    overlay.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){if(!e.repeat)flip(e);}});
+    item.blocks[0].before(overlay);
     const hidden=item.blocks.map(b=>[b,b.style.display]);item.blocks.forEach(b=>b.style.display='none');
-    active.set(item.article,{...item,overlay,hidden});
+    active.set(item.article,{...item,overlay,hidden,updateLabel:label});
   }
   async function tick(){
     if(closed)return;

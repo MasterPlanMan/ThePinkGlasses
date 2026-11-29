@@ -1,6 +1,9 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Pink Glasses</title>
 <style>*{box-sizing:border-box}body{width:390px;margin:0;padding:20px;font:14px/1.5 system-ui;background:#fff3fa;color:#452039}header{display:flex;justify-content:space-between;align-items:center}h1{font-size:19px;margin:0}a{color:#923762}#status{font-size:13px;min-height:40px;margin:14px 0}h2{font-size:15px;margin:16px 0}label{display:block;margin:14px 0 4px}.range{display:flex;gap:10px;align-items:center}input[type=range]{flex:1;min-width:0;accent-color:#b8437c}output{width:20px;text-align:right;font-variant-numeric:tabular-nums}.check{display:flex;gap:8px;margin:18px 0;align-items:flex-start}input[type=checkbox]{accent-color:#b8437c;margin-top:5px}button{width:100%;border:0;border-radius:9px;padding:11px;background:#923762;color:white;font:600 14px system-ui;cursor:pointer}button:disabled{opacity:.5}#mode{font-size:12px;margin:7px 0;color:#76435d}fieldset{padding:0;border:0;margin:0}</style></head><body>
 <header><h1>Pink glasses</h1><a href="options.html" target="_blank">Configurações</a></header>
+<a id="usage" href="options.html" target="_blank" style="display:block;background:#f6dce9;padding:10px;border-radius:9px;margin-top:12px;font-weight:600" title="Assinatura e uso">Uso indisponível</a>
+<label for="language">Idioma</label><select id="language" style="width:100%;font:inherit;padding:8px"><option value="auto">Idioma do dispositivo</option><option value="en">English</option><option value="pt-BR">Português (Brasil)</option><option value="fr">Français</option></select>
+<p style="font-size:12px">Toque ou clique no texto rosa para alternar entre original e modificado. Isso não usa créditos.</p>
 <p id="status" role="status">Conectando a esta aba…</p>
 <details><summary>Por que alguns comentários não mudaram?</summary><p id="coverage">Ative a reescrita para analisar os comentários.</p><p>Rosa indica texto alterado. Verde indica texto processado sem alterações. Cinza pulsante indica espera ou processamento. As contagens refletem a última análise dos comentários detectados, não todos os comentários da página. Respostas ocultas e comentários ainda não carregados não são analisados.</p></details>
 <fieldset id="controls" disabled><h2>Estilo e processamento em lote</h2>
@@ -10,4 +13,4 @@
 <label for="echo">Bolha ideológica: esquerda ← original → direita</label><div class="range"><input id="echo" type="range" min="-3" max="3" value="0"><output for="echo">0</output></div>
 <p id="mode" hidden>Paródia de ponto de vista — as opiniões são alteradas.</p>
 <label class="check"><input id="loaded" type="checkbox"><span>Processar todos os comentários já carregados<br>(inclusive fora da tela)</span></label>
-<button id="toggle">Ativar reescrita ao vivo</button></fieldset><script src="popup.js"></script></body></html>
+<button id="toggle">Ativar reescrita ao vivo</button></fieldset><script src="i18n.js"></script><script src="locale-ui.js"></script><script src="usage.js"></script><script src="popup.js"></script></body></html>

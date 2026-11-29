@@ -13,6 +13,7 @@ struct PaidView: View {
     @State private var working = false
     @State private var accountID: UUID?
     @State private var connectedToken = ""
+    @State private var subscribed = false
 
     var body: some View {
         Form {
@@ -26,7 +27,7 @@ struct PaidView: View {
                 Text("Durante o piloto, o responsável fornece este código privado. Guarde-o para recuperar seu saldo em outro dispositivo. Não é uma chave da OpenAI.").font(.footnote)
                 Button("Conectar conta") { Task { await connect() } }.disabled(working || !HostedClient.isConfigured)
                 if let credits = credits { Text("Saldo: \(credits) créditos").font(.headline) }
-                Text("500 créditos iniciais no piloto: até 500 comentários com nano. Mini fica disponível após a compra de um pacote.")
+                Text("500 créditos iniciais no piloto para nano. A assinatura libera mini e inclui 500 créditos por mês, sem acumular para o mês seguinte.")
             }
             Section("Modelo") {
                 Picker("Modelo OpenAI", selection: $model) {
@@ -34,19 +35,20 @@ struct PaidView: View {
                     Text("Mini · 4 créditos por comentário").tag("gpt-5.4-mini")
                 }
                 Text("Alterar o tom ou modelo pode gerar novas reescritas e consumir créditos. Comentários processados sem mudanças também contam. Falhas de geração são reembolsadas.").font(.footnote)
-                if !paid { Text("Compre um pacote para liberar o mini.").font(.footnote) }
+                if !paid { Text("Assine para liberar o mini.").font(.footnote) }
                 Button("Usar este modelo no Safari") { saveModel() }
                     .disabled(working || accountID == nil || (model == "gpt-5.4-mini" && !paid))
             }
-            Section("Adicionar créditos") {
+            Section("Assinatura mensal") {
                 if let product = product {
-                    Button("Comprar \(packCredits) créditos · \(product.displayPrice)") { Task { await purchase(product) } }
-                        .disabled(working || accountID == nil)
-                    Text("Compra única, sem renovação automática. Créditos comprados não expiram. O preço e a confirmação são apresentados pela Apple.").font(.footnote)
-                } else { Text("O pacote aparece após conectar a conta e carregar o produto da App Store.") }
-                Button("Atualizar saldo e recuperar compras pendentes") { Task { await refreshAndRecover() } }
+                    Button("Assinar · \(product.displayPrice)/mês · \(packCredits) créditos") { Task { await purchase(product) } }
+                        .disabled(working || accountID == nil || subscribed)
+                    Text("Renovação automática mensal até o cancelamento. O saldo mensal é substituído por 500 créditos a cada renovação; não acumula. A Apple mostra o preço local antes de confirmar.").font(.footnote)
+                } else { Text("A assinatura aparece após conectar a conta e carregar o produto da App Store.") }
+                Link("Gerenciar ou cancelar assinatura", destination: URL(string: "https://apps.apple.com/account/subscriptions")!)
+                Button("Restaurar assinatura e atualizar saldo") { Task { await refreshAndRecover() } }
                     .disabled(working || accountID == nil)
-                Text("O saldo fica na sua conta Pink Glasses. Consumíveis já concluídos não são restaurados pela Apple; use o mesmo código de conta para recuperar seu saldo.").font(.footnote)
+                Text("Use o mesmo código de conta para restaurar. Cancelar a renovação mantém o acesso até o fim do período pago. Depois disso, créditos mensais não utilizados expiram.").font(.footnote)
                 if working { ProgressView() }
                 Text(status).font(.footnote).accessibilityIdentifier("paid-status")
             }
@@ -73,16 +75,18 @@ struct PaidView: View {
             guard let id = account["id"] as? String, let uuid = UUID(uuidString: id) else { throw PinkError("Conta inválida.") }
             code = token; connectedToken = token; accountID = uuid
             credits = account["credits"] as? Int; paid = (account["paid"] as? Int ?? 0) != 0
+            subscribed = account["subscriptionActive"] as? Bool ?? false
             if !paid { model = "gpt-5.4-nano" }
             try KeyStore.save(key: token, model: model, provider: "openai")
             status = "Conta conectada. O Safari usará o modelo salvo."
             if let productID = account["productID"] as? String {
                 packCredits = account["packCredits"] as? Int ?? 0
                 product = try await Product.products(for: [productID]).first
-                if product?.type != .consumable { product = nil }
+                if product?.type != .autoRenewable || product?.subscription?.subscriptionPeriod.unit != .month || product?.subscription?.subscriptionPeriod.value != 1 { product = nil }
                 if product == nil { status = "Conta conectada. Produto não disponível nesta conta/região de teste da App Store." }
             }
             for await transaction in StoreKit.Transaction.unfinished { try await deliver(transaction) }
+            for await transaction in StoreKit.Transaction.currentEntitlements { try await deliver(transaction) }
         } catch { status = error.localizedDescription }
     }
     private func saveModel() {
@@ -97,6 +101,7 @@ struct PaidView: View {
         guard let accountID = accountID, transaction.appAccountToken == accountID else { return }
         let response = try await HostedClient.call("purchases", token: connectedToken, body: ["signedTransaction": result.jwsRepresentation])
         credits = response["credits"] as? Int; paid = (response["paid"] as? Int ?? 0) != 0
+        subscribed = response["subscriptionActive"] as? Bool ?? false
         await transaction.finish() // Only after durable server fulfillment, never on network failure.
         status = "Compra confirmada e saldo atualizado."
     }
@@ -113,6 +118,7 @@ struct PaidView: View {
         } catch { status = "Não foi possível confirmar: \(error.localizedDescription). Compras pendentes serão recuperadas; não compre novamente para tentar corrigir." }
     }
     @MainActor private func refreshAndRecover() async {
+        do { try await AppStore.sync() } catch { status = "Não foi possível restaurar a assinatura."; return }
         await connect()
     }
 }

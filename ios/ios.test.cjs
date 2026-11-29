@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const root=__dirname;
 test('Safari package uses native messaging with no local helper or provider key in JavaScript',()=>{
  const manifest=JSON.parse(fs.readFileSync(path.join(root,'Extension/Resources/manifest.json')));
- assert.ok(manifest.permissions.includes('nativeMessaging'));assert.ok(!manifest.permissions.includes('storage'));
+ assert.ok(manifest.permissions.includes('nativeMessaging'));assert.ok(manifest.permissions.includes('storage')); // Language preference only; no provider credentials.
  assert.ok(manifest.host_permissions.includes('https://m.facebook.com/*'));
  for(const f of ['background.js','options.js','popup.js']){
   const code=fs.readFileSync(path.join(root,'Extension/Resources',f),'utf8');

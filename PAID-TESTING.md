@@ -7,8 +7,12 @@
   this developer helper. API use is billed to your own OpenAI project.
 - **iPhone model selection and Apple purchases:** use the updated Xcode project
   in `ios/`. See the [paid backend guide](https://github.com/MasterPlanMan/ThePinkGlasses/blob/main/service/README.md).
-  Both models are selectable after purchasing a pack; nano costs 1 credit/comment,
-  mini costs 4. Free pilot accounts get 500 nano credits.
+  The monthly subscription offers both models: nano costs 1 credit/comment,
+  mini costs 4. Target price US$1.99/month with 500 credits, no rollover. Configure
+  the actual Apple product/price before testing. Free pilot accounts get 500 nano credits.
+  The usage percentage links to the subscription screen. The extension follows
+  phone language (EN/PT-BR/FR) with a saved override. Tap pink text to view originals
+  without spending more credits.
 - **Status:** backend and purchase UI source are prepared. No live service is
   deployed, no product is created in App Store Connect, and no Apple sandbox
   purchase or real OpenAI call has been tested. Xcode compilation is still required
