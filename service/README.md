@@ -1,155 +1,217 @@
-# OpenAI + Apple monthly subscription — private pilot
+# Pink Glasses monthly subscription service
 
-Implemented source, **not a deployed paid product**. The iOS Swift source has not
-been compiled on this Windows machine. Automated service tests use mock OpenAI
-responses and mock Apple verifier results. Real OpenAI and Apple sandbox tests
-remain required before accepting money.
+This directory contains the backend for one auto-renewable monthly subscription.
+The price is configured in App Store Connect; the app displays Apple's localized
+price and never hard-codes `$2`.
 
-## Rules
+## Product offered
 
-- Initial account: 500 free credits, nano only.
-- `gpt-5.4-nano`: 1 credit per processed comment.
-- `gpt-5.4-mini`: 4 credits per processed comment; available with a paid subscription.
-- Target plan: **US$1.99/month**, 500 credits per billing period, **no rollover**.
-  Set the monthly product and price in App Store Connect; the app displays Apple's
-  actual localized `Product.displayPrice`. No purchase price is hard-coded.
-- Unchanged successful results count. Generation failures refund credits.
-- At each verified renewal, the allowance resets to 500, not previous balance + 500.
-  Monthly credits expire with that paid period. Canceling auto-renew leaves the
-  current period available until expiry. Expiry returns to the unused original
-  free trial balance; it does not grant another free trial. Model/style changes
-  can consume new credits. Legacy consumable balances, if any, remain separate.
-- Identical request retries are idempotent. Identical successful batches can be
-  revisited free within 24 hours. The extension also has its own in-memory cache.
-- Payments use StoreKit's auto-renewable subscriptions, not Apple Pay.
-- Usage shows Free/Paid and remaining percentage. Paid uses the current month's
-  allowance; free uses the one-time trial. Personal API mode is labeled separately.
+- Recommended base-storefront price: **$1.99/month** in the currency you choose.
+- 500 usage units per paid billing period, reset on each verified renewal.
+- GPT-6 Luna costs 1 unit per processed comment.
+- GPT-6.1 Terra costs 10 units per processed comment.
+- No public free API allowance. Gemini with the customer's own key remains separate.
+- Failed generations return reserved units. Identical transaction and request replays
+  are idempotent.
+- OpenAI input/output tokens and calculated API cost are aggregated by UTC day and
+  model, including discounted cache reads and separately billed 30-minute/12-hour
+  cache writes. A configurable daily dollar ceiling is an emergency owner-spend brake.
 
-## Architecture
+The customer-facing copy calls this a monthly allowance, not purchased credits.
+Apple's review rules say purchased credits may not expire; this product instead
+provides a metered service during each subscription period.
 
-Safari -> native iOS extension -> HTTPS service -> OpenAI Responses API.
-The owner sets `OPENAI_API_KEY` **only on the server**. The iPhone stores a random
-account bearer code in its shared, device-only Keychain; it never receives the
-owner's OpenAI key. Gemini with the user's own key remains a separate option.
+## Purchase and account flow
 
-This pilot has **no public signup endpoint**. The operator creates accounts with
-the local admin command, and privately gives each tester their account code.
-That prevents unrestricted creation of free trial accounts while the service is
-being tested. The code is also the account recovery credential: keep it private.
-The app restores current Apple subscription entitlements and unfinished purchases;
-reconnecting the same account restores its balance. Self-service sign-in, account deletion,
-recovery, support, and abuse controls must be designed before public distribution.
+1. The app loads the product identifier from the public `/v1/catalog` endpoint.
+2. StoreKit purchases it with a new anonymous UUID as `appAccountToken`.
+3. The app sends StoreKit's signed JWS transaction to `/v1/register`.
+4. Apple's official server library verifies the signature, bundle, environment,
+   product, quantity, account UUID, revocation state, and expiry.
+5. Only then does the service create/recover the account and grant the allowance.
+6. StoreKit transactions finish only after durable backend fulfillment.
 
-## Backend setup
+Restoring an active entitlement issues another device token without invalidating
+the first device. Tokens are random, hashed at rest, and stored in the iOS Keychain.
+The phone never receives the server's OpenAI API key.
 
-Use Node 24+, one running service process, persistent disk, and a managed HTTPS
-reverse proxy. Do not deploy on ephemeral/serverless storage or run multiple
-instances against this ledger: startup recovers/refunds interrupted requests.
+The app also offers authenticated account deletion. It removes credentials, jobs,
+cached results, balances, and transaction links. A minimal UUID tombstone prevents
+delayed Apple notifications from recreating the deleted guest account; Apple billing
+must be canceled separately in the customer's Apple Account settings.
 
-1. In `service/`, run `npm ci`. This installs Apple's official server library.
-2. Set these through your host's secret/environment settings (never commit keys):
+## Local verification
 
-   ```text
-   OPENAI_API_KEY=<your server-only OpenAI project key>
-   PINK_DATABASE=/persistent/private/pink-glasses.sqlite
-   APPLE_BUNDLE_ID=<the containing iOS app's bundle identifier>
-   APPLE_ENVIRONMENT=Sandbox
-   APPLE_ROOT_CERTS=/private/certs/AppleRootCA-G3.cer
-   APPLE_PRODUCT_ID=<your monthly subscription product identifier>
-   PINK_PACK_CREDITS=500
-   PINK_DAILY_REQUEST_LIMIT=100
-   PORT=43129
+Node 24 or newer is required.
+
+```sh
+npm ci
+npm test
+```
+
+From the repository root, the full mock suite is:
+
+```sh
+node --test openai-provider.test.cjs service/service.test.cjs
+```
+
+The tests make no OpenAI calls and no real Apple purchases.
+
+## Deploy on LaCo's backend
+
+The production target is LaCo's existing AWS Lightsail host and public API
+domain. Caddy serves Pink Glasses below this isolated prefix:
+
+```text
+https://api.conversationalistduo.com/pink-glasses
+```
+
+The LaCo Compose stack runs this repository's Dockerfile as a separate private
+container. It shares the host, TLS proxy, OpenAI project, deployment controls,
+and encrypted backup infrastructure, but it has its own SQLite
+volume, Apple configuration, routes, and account credentials. A Pink Glasses
+failure therefore cannot corrupt LaCo's application database.
+
+On the Lightsail host, the repositories are sibling checkouts:
+
+```text
+/home/ec2-user/Conversationalist
+/home/ec2-user/ThePinkGlasses
+```
+
+The Pink Glasses checkout needs its own read-only GitHub deploy key. Copy
+`service/.env.example` to `service/.env.production`, remove `PINK_DOMAIN` and
+`OPENAI_API_KEY`, then fill in the Apple and limit settings. LaCo's production
+environment supplies the shared OpenAI key.
+
+Use `/data/pink-glasses-sandbox.sqlite` while `APPLE_ENVIRONMENT=Sandbox` and
+`/data/pink-glasses-production.sqlite` after the production cutover. The files
+may live in the same private Docker volume, but Sandbox and Production must never
+open the same ledger. Back up the sandbox ledger before changing environments;
+the production file starts clean and accepts only production-signed transactions.
+
+The integrated stack exposes only Caddy. Pink Glasses' port `43129` stays on
+the private Compose network:
+
+```sh
+curl https://api.conversationalistduo.com/pink-glasses/healthz
+curl https://api.conversationalistduo.com/pink-glasses/v1/catalog
+```
+
+Use LaCo's production updater after both tested commits are pushed. The updater
+must fast-forward both clean checkouts, take verified SQLite snapshots, rebuild
+the stack, reload Caddy, and pass both public health checks. Never use
+`docker compose down -v`; the Pink Glasses subscription ledger is stored in a
+dedicated named volume.
+
+## Optional standalone Docker deployment
+
+Use a small persistent Linux server with ports 80 and 443 open and an A/AAAA DNS
+record for the backend hostname. Do not use ephemeral/serverless storage for this
+SQLite deployment, and run only one backend replica.
+
+1. Copy `.env.example` to `.env` and fill it in. Never commit `.env`.
+2. Create `service/certs/` and download Apple's current root certificate from
+   <https://www.apple.com/certificateauthority/> as
+   `service/certs/AppleRootCA-G3.cer`.
+3. For initial testing use `APPLE_ENVIRONMENT=Sandbox`. Production is a separate
+   deployment/database and also requires the numeric `APPLE_APP_ID`.
+4. Start the service from this directory:
+
+   ```sh
+   docker compose up -d --build
+   curl https://YOUR_DOMAIN/healthz
    ```
 
-   Use the actual Apple root certificates downloaded from
-   https://www.apple.com/certificateauthority/ . Supply multiple certificate paths
-   separated by your platform's path delimiter (`:` on Linux/macOS, `;` on Windows).
-   Online certificate checks are enabled. `Production` also requires the numeric
-   `APPLE_APP_ID` from App Store Connect. Sandbox and production must use separate
-   databases and deployments so test purchases never grant production credits.
-3. Run `node server.cjs`. It binds to loopback only. Terminate HTTPS at your reverse
-   proxy and forward to it; do not expose the loopback service without TLS.
-4. Configure proxy request-size, IP rate limits, and timeouts. Restrict access to
-   the database/backups; the bearer code is hashed at rest. Back up the ledger.
-5. Run `node create-account.cjs` locally with the same `PINK_DATABASE` set. This
-   prints a new private account code **once**. Give it only to its intended tester.
-6. Review the global daily generation-attempt cap before increasing it. Failed
-   OpenAI calls may still cost the owner even when users receive refunds. This
-   cap and per-account credit reservations are enforced server-side.
+Caddy obtains and renews TLS automatically. The named `pink-data` volume contains
+the SQLite database and must be backed up. The backend rejects browser-originated
+requests, limits JSON bodies, hashes account credentials, reserves allowance before
+calling OpenAI, rate-limits non-GET traffic by the client IP supplied by the private
+trusted proxy, and reserves a conservative estimated API cost before generation.
+The default `PINK_DAILY_COST_LIMIT_CENTS=1000` stops new generations when completed
+actual costs plus pending estimates would exceed US$10 in a UTC day. Failed model
+responses also record usage when OpenAI returns it. Review this ceiling and the
+hard-coded model prices whenever OpenAI pricing changes.
 
-OpenAI response storage is disabled with `store:false`; that does not itself
-guarantee zero provider retention. Requests send selected comment text to your
-server and OpenAI. The ledger retains generated results for retry/cache handling
-until eligible for purging after 48 hours on startup or a rewrite request; it stores input fingerprints,
-not original comments. Purchase records and balances persist. Avoid logging
-request bodies or credentials at the proxy. Disclose this data flow in your
-privacy policy and App Store privacy answers before distribution.
+The model output ceiling scales with the submitted comment length and is capped at
+8,192 tokens instead of granting every request a fixed 16,384-token budget. The
+customer's monthly units remain the normal usage limit; the daily dollar ceiling is
+only an emergency platform-wide brake.
 
-## App Store Connect (membership already available)
+Inspect the retained daily aggregates without reading customer text:
 
-1. Register a unique App ID matching `PINK_APP_ID`, then create an iOS app record
-   in App Store Connect using it. Configure signing for app and Safari extension.
-2. Complete Apple's paid-app agreements, tax, and banking setup as required.
-3. Create an **auto-renewable subscription** in one subscription group, with a
-   **one-month** duration, for example `<your.bundle.id>.monthly500`. Set the US
-   storefront price to **US$1.99** (or the desired available tier), availability,
-   localized name/description, and review metadata. Use that exact identifier in
-   `APPLE_PRODUCT_ID`. Both models draw from the same credit balance.
-4. Configure App Store Server Notifications V2 to the matching environment's
-   `https://<backend>/v1/apple-notifications`. SUBSCRIBED/DID_RENEW grant the new
-   allowance once per transaction. REFUND/REVOKE remove the matching current period.
-   Old notifications never reset a newer month's balance. Keep Billing Grace Period
-   and Family Sharing disabled for this pilot; neither is implemented. This is one
-   tier with no promotional offers or developer renewal extensions yet.
-5. Add Sandbox testers. Use a **real Apple sandbox transaction**, not an Xcode
-   local StoreKit test receipt: the backend deliberately rejects Xcode-signed data.
-6. Set the service URL in untracked `ios/Signing.local.xcconfig`:
+```sh
+PINK_DATABASE=/path/to/pink.sqlite npm run report:paid-usage -- 30
+# In the integrated LaCo container:
+docker compose --profile pink-glasses exec pink-glasses node usage-report.cjs 30
+```
 
-   ```text
-   PINK_SERVICE_URL = https:/$()/your-backend.example
-   ```
+Add host-level uptime/cost alerts before launch. Encrypted Pink Glasses database
+backups are provided by the integrated LaCo deployment.
 
-   `$()` preserves the `//` in xcconfig. The bundled `.invalid` default disables
-   paid requests. Never place the OpenAI key in Xcode, Info.plist, or the ZIP.
-7. Compile and run on your Mac/iPhone. Open **OpenAI · nano / mini · créditos**,
-   enter a pilot account code, and connect. This activates nano in Safari.
-8. Subscribe using Apple's sandbox purchase sheet. Only a verified transaction
-   with matching product, app, environment and `appAccountToken` grants credits.
-   The app calls `finish()` only after durable server fulfillment. Choose mini,
-   save it, then reopen Safari; health checks invalidate the old model cache.
+OpenAI response storage is disabled with `store:false`. The ledger stores input
+fingerprints and generated retry results, not original comment text; completed job
+rows are eligible for deletion after 48 hours. Daily model/token/cost aggregates do
+not contain account identifiers and remain available for operating reports. Avoid
+request-body and Authorization header logging. Disclose that selected public comment
+text passes through your server and OpenAI.
 
-## Required end-to-end checks
+## App Store Connect setup
 
-- `bash ios/verify-mac.sh`; fix any SDK/compiler issues before device tests.
-- One nano comment subtracts 1; one mini comment subtracts 4. Insufficient credits
-  and mini before a purchase are blocked server-side.
-- Cancel a purchase: no grant. Pending purchase: no grant until verified approval.
-- Replay the same signed transaction: grant once. Try another account: reject.
-- Drop connectivity after purchase: reopen the credit screen to retry unfinished
-  transactions. Check the balance before buying again.
-- Refund a sandbox purchase: verify Apple notification removes that paid period.
-- Renew: quota resets to exactly 500. Replay: no quota reset. Cancel: access remains
-  until signed expiry. Expire: monthly allowance is no longer usable.
-- Tap Free/Paid percentage in the Safari popup: open the app's subscription screen.
-- Set phone language to English, French, or Portuguese, then override it in the
-  extension and reopen it. The selection must persist; Auto follows device language.
-- Tap/click a pink comment or use Enter/Space: toggle original/modified locally
-  without another API request. Pause/navigation must restore the original DOM.
-- Switch models/settings during an in-flight batch: old output must not appear as
-  the new model's output. Already-submitted successful work still consumes credits.
-- Verify French dialect, original errors, placeholders, unchanged green backgrounds,
-  processing gray backgrounds, and pink rewritten text with actual OpenAI responses.
-- Verify account-code recovery on a second test device. Back up the ledger and
-  test recovery; losing the database would lose balances and deduplication records.
+1. Complete Agreements, Tax, and Banking for paid apps.
+2. Use a production bundle identifier (for example
+   `com.adamgalarneau.PinkGlasses`) for the app and its Safari extension signing.
+3. Under **Subscriptions**, create one subscription group and one auto-renewable
+   product. Suggested product identifier:
+   `com.adamgalarneau.PinkGlasses.monthly500`.
+4. Set duration to **1 month**. Choose the $1.99 price point for your base storefront
+   (for example CA$1.99 in Canada or US$1.99 in the United States), then review the
+   automatically generated prices for other storefronts.
+5. Add localized display name, description, availability, and review screenshot.
+   Copy the exact product identifier into `APPLE_PRODUCT_ID`.
+6. Configure **App Store Server Notifications V2** for Sandbox and Production at
+   `https://api.conversationalistduo.com/pink-glasses/v1/apple-notifications`.
+7. Keep Family Sharing, Billing Grace Period, offers, and multiple subscription
+   levels disabled for the first launch; those policies are not implemented here.
+8. Add a real privacy-policy URL to App Store metadata and the app, and use the
+   Apple Standard EULA or provide your own Terms of Use. The purchase screen already
+   states the title, monthly duration, localized price, allowance, renewal, restore,
+   and cancellation behavior.
 
-## Tests and operational boundaries
+Apple pricing is storefront-specific. The customer may see a local equivalent
+rather than literally `$1.99`, and Apple controls tax and currency presentation.
 
-From the repo root: `node --test openai-provider.test.cjs service/service.test.cjs`.
-Those tests make no real purchases or paid API calls. The implementation is a
-single-instance pilot, not a production launch. Public distribution also needs
-Apple review, app artwork, support/privacy pages, account lifecycle and production
-monitoring. Add the developer's privacy-policy and subscription terms links before
-App Store submission. No claims that App Review or live purchase testing have passed.
+## Wire a build to the service
 
-References: https://github.com/apple/app-store-server-library-node
-and https://developers.openai.com/api/docs/guides/structured-outputs .
+In the ignored `ios/Signing.local.xcconfig` file:
+
+```text
+DEVELOPMENT_TEAM = YOUR_TEAM_ID
+PINK_APP_ID = your.production.bundle.id
+PINK_SERVICE_URL = https:/$()/api.conversationalistduo.com/pink-glasses
+```
+
+The `$()` keeps xcconfig from treating `//` as a comment. Never put OpenAI keys,
+Apple server keys, or backend secrets in Xcode.
+
+## Required sandbox test before accepting money
+
+- Use a Sandbox Apple Account and a real Apple sandbox transaction. Local Xcode
+  StoreKit signatures are deliberately rejected by the production verifier.
+- New purchase creates the anonymous account and grants exactly 500 units.
+- Luna subtracts 1 per comment; Terra subtracts 10 and is unavailable when expired.
+- Cancel and pending purchase grant nothing. Replaying the JWS grants nothing extra.
+- Restore works on a second device without disconnecting the first.
+- Dropping the network after purchase recovers through unfinished transactions.
+- Renewal resets to exactly 500; a repeated renewal does not reset again.
+- Refund/revoke ends the matching paid period. Cancellation alone keeps access until
+  the signed expiry date.
+- Account deletion removes both device tokens and cached account data, cannot be
+  undone by replaying the entitlement, and does not cancel Apple billing.
+- App Store Server Notification test delivery returns HTTP 200.
+- Back up and restore the database before production.
+
+References: Apple's official
+[Node server library](https://github.com/apple/app-store-server-library-node),
+[subscription setup](https://developer.apple.com/app-store/subscriptions/), and
+[OpenAI model catalog](https://developers.openai.com/api/docs/models).

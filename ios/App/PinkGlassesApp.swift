@@ -19,7 +19,7 @@ struct ConfigurationView: View {
         NavigationStack {
             Form {
                 Section("Escolha o serviço") {
-                    NavigationLink("OpenAI · nano / mini · créditos") { PaidView() }
+                    NavigationLink("OpenAI · assinatura mensal") { PaidView() }
                     Text("Gemini com sua própria chave continua disponível abaixo. Salvar uma configuração define o serviço usado pelo Safari.").font(.footnote)
                 }
                 Section("Gemini no seu iPhone") {

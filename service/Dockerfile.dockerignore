@@ -1,0 +1,8 @@
+node_modules
+service/node_modules
+ios/DerivedData
+*.sqlite*
+.env
+service/.env
+service/certs
+.git

@@ -8,7 +8,7 @@ for(const file of ['i18n.js','locale-ui.js','usage.js','content.js','comment-uti
  if(file.endsWith('.js')||file.endsWith('.html')){
   let s=data.toString();
   if(file==='content.js')s=s.replace('(() => {','(() => {\n  const chrome=globalThis.browser||globalThis.chrome;');
-  if(file==='content.js')s=s.replace('`${active.size} exibidos · ${result.requests}/${result.maxRequests} solicitações ao programa auxiliar`','Number.isFinite(result.credits)?`${active.size} exibidos · ${result.credits} créditos restantes`:`${active.size} exibidos · ${result.requests}/${result.maxRequests} solicitações ao programa auxiliar`');
+  if(file==='content.js')s=s.replace('`${active.size} exibidos · ${result.requests}/${result.maxRequests} solicitações ao programa auxiliar`','Number.isFinite(result.credits)?`${active.size} exibidos · ${result.credits} unidades restantes`:`${active.size} exibidos · ${result.requests}/${result.maxRequests} solicitações ao programa auxiliar`');
   if(file.endsWith('.js')||file.endsWith('.html'))s=s.replaceAll('Google Gemini','serviço de IA selecionado');
   if(file==='popup.js')s='const chrome=globalThis.browser||globalThis.chrome;\n'+s;
   if(file==='popup.js')s=s.replace('(www\\.)?','((?:www|m)\\.)?');
@@ -21,10 +21,15 @@ for(const file of ['i18n.js','locale-ui.js','usage.js','content.js','comment-uti
 for(const file of ['background.js','options.html','options.js'])fs.copyFileSync(path.join(root,'Web',file),path.join(resources,file));
 fs.copyFileSync(path.join(repo,'prompt.json'),path.join(root,'Extension/prompt.json'));
 fs.writeFileSync(path.join(resources,'manifest.json'),JSON.stringify({manifest_version:3,name:'Pink Glasses',version:'1.1.0',description:'Pink Glasses for Safari',permissions:['storage','activeTab','scripting','nativeMessaging'],host_permissions:['https://facebook.com/*','https://www.facebook.com/*','https://m.facebook.com/*','https://instagram.com/*','https://www.instagram.com/*'],background:{scripts:['i18n.js','background.js'],persistent:false},action:{default_title:'Pink Glasses',default_popup:'popup.html',default_icon:'icon128.png'},icons:{128:'icon128.png'},options_ui:{page:'options.html',open_in_tab:true}},null,2)+'\n');
+const extensionResourcePaths=fs.readdirSync(resources,{withFileTypes:true})
+ .filter(entry=>entry.isFile()).map(entry=>`Extension/Resources/${entry.name}`).sort();
 const objects={},id=s=>crypto.createHash('sha256').update(s).digest('hex').slice(0,24).toUpperCase();
 function add(name,object){const ref=id(name);objects[ref]=object;return ref;}
 const files={};
-for(const [p,type] of Object.entries({'App/PaidView.swift':'sourcecode.swift','Shared/HostedClient.swift':'sourcecode.swift','App/PinkGlassesApp.swift':'sourcecode.swift','Shared/Configuration.swift':'sourcecode.swift','Extension/SafariWebExtensionHandler.swift':'sourcecode.swift','Extension/GeminiService.swift':'sourcecode.swift','Extension/RequestBudget.swift':'sourcecode.swift','Extension/prompt.json':'text.json','Extension/Resources':'folder','Signing.xcconfig':'text.xcconfig','App/Info.plist':'text.plist.xml','Extension/Info.plist':'text.plist.xml','Shared/PinkGlasses.entitlements':'text.plist.entitlements'}))files[p]=add(p,{isa:'PBXFileReference',lastKnownFileType:type,path:p,sourceTree:'<group>'});
+const projectFiles={'App/PaidView.swift':'sourcecode.swift','Shared/HostedClient.swift':'sourcecode.swift','App/PinkGlassesApp.swift':'sourcecode.swift','Shared/Configuration.swift':'sourcecode.swift','Extension/SafariWebExtensionHandler.swift':'sourcecode.swift','Extension/GeminiService.swift':'sourcecode.swift','Extension/RequestBudget.swift':'sourcecode.swift','Extension/prompt.json':'text.json','Signing.xcconfig':'text.xcconfig','App/Info.plist':'text.plist.xml','Extension/Info.plist':'text.plist.xml','Shared/PinkGlasses.entitlements':'text.plist.entitlements'};
+const resourceTypes={'.html':'text.html','.js':'sourcecode.javascript','.json':'text.json','.png':'image.png'};
+for(const resourcePath of extensionResourcePaths)projectFiles[resourcePath]=resourceTypes[path.extname(resourcePath)]||'text';
+for(const [p,type] of Object.entries(projectFiles))files[p]=add(p,{isa:'PBXFileReference',lastKnownFileType:type,path:p,sourceTree:'<group>'});
 const appProduct=add('appProduct',{isa:'PBXFileReference',explicitFileType:'wrapper.application',path:'PinkGlasses.app',sourceTree:'BUILT_PRODUCTS_DIR'});
 const extProduct=add('extProduct',{isa:'PBXFileReference',explicitFileType:'wrapper.app-extension',path:'PinkGlassesExtension.appex',sourceTree:'BUILT_PRODUCTS_DIR'});
 const products=add('products',{isa:'PBXGroup',children:[appProduct,extProduct],name:'Products',sourceTree:'<group>'});
@@ -32,8 +37,8 @@ const group=add('group',{isa:'PBXGroup',children:[...Object.values(files),produc
 function phase(name,isa,paths){return add(name,{isa,buildActionMask:2147483647,files:paths.map(p=>add(name+p,{isa:'PBXBuildFile',fileRef:files[p]})),runOnlyForDeploymentPostprocessing:0});}
 const appSources=phase('appSources','PBXSourcesBuildPhase',['App/PinkGlassesApp.swift','App/PaidView.swift','Shared/Configuration.swift','Shared/HostedClient.swift']);
 const extSources=phase('extSources','PBXSourcesBuildPhase',['Shared/Configuration.swift','Shared/HostedClient.swift','Extension/SafariWebExtensionHandler.swift','Extension/GeminiService.swift','Extension/RequestBudget.swift']);
-const extResources=phase('extResources','PBXResourcesBuildPhase',['Extension/Resources','Extension/prompt.json']);
-const embed=add('embed',{isa:'PBXCopyFilesBuildPhase',buildActionMask:2147483647,dstPath:'',dstSubfolderSpec:13,files:[add('embedFile',{isa:'PBXBuildFile',fileRef:extProduct,settings:{ATTRIBUTES:['RemoveHeadersOnCopy']}})],name:'Embed App Extensions',runOnlyForDeploymentPostprocessing:0});
+const extResources=phase('extResources','PBXResourcesBuildPhase',[...extensionResourcePaths,'Extension/prompt.json']);
+const embed=add('embed',{isa:'PBXCopyFilesBuildPhase',buildActionMask:2147483647,dstPath:'',dstSubfolderSpec:13,files:[add('embedFile',{isa:'PBXBuildFile',fileRef:extProduct,settings:{ATTRIBUTES:['CodeSignOnCopy','RemoveHeadersOnCopy']}})],name:'Embed App Extensions',runOnlyForDeploymentPostprocessing:0});
 const projectID=id('project'),appID=id('app'),extID=id('ext');
 const proxy=add('proxy',{isa:'PBXContainerItemProxy',containerPortal:projectID,proxyType:1,remoteGlobalIDString:extID,remoteInfo:'PinkGlassesExtension'});
 const dependency=add('dependency',{isa:'PBXTargetDependency',target:extID,targetProxy:proxy});

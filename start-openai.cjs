@@ -3,8 +3,8 @@
 const {createHelper}=require('./helper.cjs');
 const {openaiProvider,MODELS}=require('./openai-provider.cjs');
 const crypto=require('node:crypto');
-const key=process.env.OPENAI_API_KEY,model=process.env.OPENAI_MODEL||'gpt-5.4-nano';
-if(!key||!Object.hasOwn(MODELS,model)){console.error('Set OPENAI_API_KEY and OPENAI_MODEL (gpt-5.4-nano or gpt-5.4-mini) in your local environment.');process.exitCode=1;}
+const key=process.env.OPENAI_API_KEY,model=process.env.OPENAI_MODEL||'gpt-6-luna';
+if(!key||!Object.hasOwn(MODELS,model)){console.error('Set OPENAI_API_KEY and OPENAI_MODEL (gpt-6-luna or gpt-6.1-terra) in your local environment.');process.exitCode=1;}
 else{
  const token=crypto.randomBytes(24).toString('hex');
  const server=createHelper({token,model,provider:openaiProvider(key,model)});

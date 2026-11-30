@@ -42,7 +42,7 @@ actor GeminiService {
             let promptData = try Data(contentsOf: url)
             let revision = SHA256.hash(data: promptData).map { String(format: "%02x", $0) }.joined() + config.revision
             if config.isHosted {
-                guard ["gpt-5.4-nano", "gpt-5.4-mini"].contains(config.model) else { throw PinkError("Escolha nano ou mini no aplicativo.") }
+                guard ["gpt-6-luna", "gpt-6.1-terra"].contains(config.model) else { throw PinkError("Escolha Luna ou Terra no aplicativo.") }
                 if type == "health" {
                     let account = try await HostedClient.call("account", token: config.key)
                     return ["ok": true, "model": config.model, "credits": account["credits"] ?? 0, "usage": account["usage"] ?? [:],

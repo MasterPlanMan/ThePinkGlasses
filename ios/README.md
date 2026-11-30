@@ -7,23 +7,26 @@ mode requires an operator-hosted backend and an App Store Connect monthly subscr
 The extension follows the phone's language (EN/PT-BR/FR), with a saved override.
 The native configuration app is still Brazilian Portuguese.
 
-## OpenAI credit mode (new, private pilot)
+## OpenAI monthly subscription mode
 
-The app's **OpenAI · nano / mini · créditos** screen connects a pilot account,
-shows its balance, selects GPT-5.4 nano (1 credit/comment) or mini (4 credits/comment),
-and subscribes through StoreKit. The target plan is US$1.99/month for 500 credits,
-without rollover; Apple's product controls the displayed local price. Initial
-500 free credits use nano; mini unlocks during a verified paid period.
+The app's **OpenAI · assinatura mensal** screen purchases or restores a StoreKit
+subscription, shows the current period's allowance, and selects GPT-6 Luna
+(1 unit/comment) or GPT-6.1 Terra (10 units/comment). The target plan is a $1.99
+base-storefront price for 500 monthly units; Apple's product controls the actual
+localized display price. There is no public free OpenAI allowance.
 The owner's OpenAI key stays on the backend, never in
 this app. Gemini remains available separately; saving a configuration switches
-the active service. Reconnect the same private account code to recover its balance.
+the active service. A verified Apple entitlement creates or recovers the anonymous
+account automatically; legacy pilot recovery codes remain accepted.
 
-Paid mode is disabled by the `.invalid` service URL until the operator configures
-HTTPS and an Apple monthly subscription product. Follow `service/README.md` in the full GitHub repository
+Paid mode points to LaCo's HTTPS API prefix but remains unavailable until the
+isolated backend is deployed and an Apple monthly subscription product is configured.
+Follow `service/README.md` in the full GitHub repository
 for backend setup, Apple sandbox testing, and launch prerequisites. No real Apple
 purchase or OpenAI call has been verified in this build. The instructions below
 describe the original direct Gemini mode; its local daily limit does not apply to
-the paid server, which enforces its own credits and global request cap.
+the paid server, which enforces its own monthly allowance, IP pacing, and emergency
+daily API-cost ceiling.
 
 The popup usage link (e.g. **Free - 15% left**) opens `pinkglasses://subscription`
 in the containing app. A touch device has no hover tooltip, so the same label is
@@ -31,9 +34,9 @@ always visible in the popup. Desktop browsers also receive the toolbar title.
 Tap/click rewritten text, or use Enter/Space when focused, to compare it with the
 original without another request. Selecting/copying text should not toggle it.
 
-**Build status:** prepared and statically checked on Windows. Apple SDKs and Xcode
-are unavailable here, so the Swift sources have **not been compiled or signed**.
-Run the Mac build check below before installing. Facebook/Instagram mobile DOM
+**Build status:** the unsigned iOS Simulator build compiles successfully on the Mac.
+A signed build from the current paid-service source still requires physical-device
+verification. Facebook/Instagram mobile DOM
 compatibility, Safari native messaging, signing, and Keychain sharing require
 on-device verification. This is a testing build, not an App Store release.
 

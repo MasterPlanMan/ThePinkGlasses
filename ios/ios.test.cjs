@@ -24,11 +24,13 @@ test('Safari bridge accepts supported tab requests, rejects foreign senders and 
  assert.equal((await send({type:'health'},options)).ok,true);assert.equal(await send({type:'rewrite'},options),undefined);
  assert.equal(await send({type:'getKey'},tab),undefined);assert.equal(calls.length,3);
 });
-test('Xcode project wires both targets, resource folder, handler, and shared Keychain entitlement',()=>{
+test('Xcode project wires both targets, flattened extension resources, handler, and shared Keychain entitlement',()=>{
  const project=fs.readFileSync(path.join(root,'PinkGlasses.xcodeproj/project.pbxproj'),'utf8');
- for(const file of ['App/PaidView.swift','Shared/HostedClient.swift','App/PinkGlassesApp.swift','Shared/Configuration.swift','Extension/GeminiService.swift','Extension/RequestBudget.swift','Extension/SafariWebExtensionHandler.swift','Extension/Resources','Extension/prompt.json','App/Info.plist','Extension/Info.plist','Shared/PinkGlasses.entitlements']){
+ for(const file of ['App/PaidView.swift','Shared/HostedClient.swift','App/PinkGlassesApp.swift','Shared/Configuration.swift','Extension/GeminiService.swift','Extension/RequestBudget.swift','Extension/SafariWebExtensionHandler.swift','Extension/Resources/manifest.json','Extension/Resources/background.js','Extension/Resources/icon128.png','Extension/prompt.json','App/Info.plist','Extension/Info.plist','Shared/PinkGlasses.entitlements']){
   assert.ok(fs.existsSync(path.join(root,file)));assert.ok(project.includes(file));
  }
+ assert.doesNotMatch(project,/"lastKnownFileType" = "folder"/);
+ assert.match(project,/"CodeSignOnCopy"/);
  assert.match(project,/PBXCopyFilesBuildPhase/);assert.match(project,/com.apple.product-type.app-extension/);
  for(const file of ['App/Info.plist','Extension/Info.plist','Shared/PinkGlasses.entitlements'])assert.ok(fs.readFileSync(path.join(root,file),'utf8').includes('$(AppIdentifierPrefix)$(PINK_APP_ID).shared'));
  assert.match(fs.readFileSync(path.join(root,'Shared/Configuration.swift'),'utf8'),/kSecAttrAccessibleWhenUnlockedThisDeviceOnly/);

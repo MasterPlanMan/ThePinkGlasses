@@ -1,7 +1,7 @@
 // Change this base identifier to something unique before signing on your Mac.
 PINK_APP_ID = com.example.PinkGlasses
-// HTTPS base URL of your paid backend. .invalid deliberately disables paid requests.
+// Pink Glasses shares LaCo's production host under an isolated route prefix.
 // $() prevents xcconfig from treating // as the start of a comment.
-PINK_SERVICE_URL = https:/$()/pink-glasses.invalid
+PINK_SERVICE_URL = https:/$()/api.conversationalistduo.com/pink-glasses
 // Optional local overrides: DEVELOPMENT_TEAM and PINK_APP_ID. Do not commit keys.
 #include? "Signing.local.xcconfig"

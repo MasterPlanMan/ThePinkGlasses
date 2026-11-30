@@ -7,6 +7,7 @@ node_modules/
 Thumbs.db
 coverage/
 outputs/
+/ios/DerivedData*/
 *.pem
 *.key
 ios/Signing.local.xcconfig
@@ -17,3 +18,4 @@ ios/DerivedData/
 *.db
 *.db-shm
 *.db-wal
+service/certs/

@@ -70,9 +70,9 @@ Edit `prompt.json`. The running helper reads it automatically and the enabled ex
 The `ios/` folder contains a ready-to-open Xcode project and a SwiftUI configuration
 app with a native Gemini bridge. Open `ios/PinkGlasses.xcodeproj` on your Mac and
 follow [the iPhone setup guide](ios/README.md). No Windows helper is needed.
-The project has not been compiled on this Windows development machine; Xcode
-compilation, signing, Keychain sharing, and mobile comment detection must be tested
-on your Mac/iPhone before release. Extension UI: device language with EN/PT-BR/FR
+The unsigned iOS Simulator build compiles on the Mac; current-source signing,
+Keychain sharing, and mobile comment detection must still be tested on the physical
+iPhone before release. Extension UI: device language with EN/PT-BR/FR
 override. Native configuration app: Brazilian Portuguese.
 
 Run `node ios/build-ios.cjs` to sync shared resources, `node --test ios/ios.test.cjs`
@@ -88,20 +88,24 @@ npm test
 
 Tests use mock model responses and local loopback servers. They do not call Gemini. `website/` contains the static public page and its download; it can be served by any static HTTP server. Run `build-download.ps1` to rebuild the download from an explicit file allowlist. The Windows first-run download and interactive Chrome installation still require an end-to-end manual check.
 
-Providers: **Gemini**, plus an **OpenAI integration for testing** with GPT-5.4 nano
-and mini. For local desktop testing, set `OPENAI_API_KEY` and optionally
-`OPENAI_MODEL=gpt-5.4-mini`, then run `node start-openai.cjs`. The key stays in the
+Providers: **Gemini**, plus an **OpenAI integration for testing** with GPT-6 Luna
+and GPT-6.1 Terra. For local desktop testing, set `OPENAI_API_KEY` and optionally
+`OPENAI_MODEL=gpt-6.1-terra`, then run `node start-openai.cjs`. The key stays in the
 local helper. This is separate from the hosted paid iPhone service.
 
 The iPhone app includes OpenAI model selection and a StoreKit monthly subscription:
-nano uses 1 credit/comment, mini uses 4 with a paid subscription. Target plan:
-US$1.99/month for 500 credits per period, without rollover (set the actual Apple price).
+GPT-6 Luna uses 1 monthly unit per comment and GPT-6.1 Terra uses 10. The target
+plan is $1.99/month in the chosen base storefront for a 500-unit monthly allowance
+(set and localize the actual price in App Store Connect).
 The Safari popup shows Free/Paid and percentage remaining; tapping it opens the app's
 subscription screen. The extension follows device language (English, Brazilian
 Portuguese or French), with a saved manual override. Tap/click pink text to toggle
 original and rewritten wording locally; keyboard Enter/Space works too.
 The server keeps the owner's OpenAI key, verifies Apple transactions, and tracks
-balances. **Not deployed or tested with real purchases yet.** See
+allowance usage. It will share LaCo's AWS Lightsail host and public API at
+`https://api.conversationalistduo.com/pink-glasses`, while retaining an isolated
+container, SQLite volume, Apple configuration, and credentials. **Not deployed or
+tested with real purchases yet.** See
 [paid-service setup and Apple sandbox checklist](service/README.md).
 Claude and local-model integration remain unimplemented.
 

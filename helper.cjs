@@ -115,7 +115,7 @@ function createHelper({token,provider,model='test',minInterval=15000,maxRequests
         if(Date.now()-last<minInterval) throw fail(429,'Helper pace limit reached. Wait 15 seconds, then resume.');
         if(requests>=maxRequests) throw fail(429,'Helper session cap reached. Restart only if you want to allow more requests.');
         busy=true; last=Date.now(); requests++;
-        try {const result=validateOutput(await provider(missing,settings,snapshot),missing); for(const r of result) cache.set(cacheKey(missing.find(x=>x.id===r.id).text),r.text);}
+        try {const generated=await provider(missing,settings,snapshot),result=validateOutput(Array.isArray(generated)?generated:generated.rewrites,missing); for(const r of result) cache.set(cacheKey(missing.find(x=>x.id===r.id).text),r.text);}
         finally{busy=false;}
       }
       reply(200,{rewrites:rows.map(r=>({id:r.id,text:cache.get(cacheKey(r.text))})),requests,maxRequests,promptRevision:snapshot.revision});

@@ -9,13 +9,13 @@ enum HostedClient {
               url.query == nil, url.fragment == nil else { throw PinkError("O serviço pago ainda não foi configurado nesta versão.") }
         return url
     }
-    static func call(_ path: String, token: String, body: [String: Any]? = nil) async throws -> [String: Any] {
+    static func call(_ path: String, token: String? = nil, body: [String: Any]? = nil, method: String? = nil) async throws -> [String: Any] {
         let base = try baseURL()
         var request = URLRequest(url: base.appendingPathComponent("v1/" + path))
         request.timeoutInterval = 55
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        if let token, !token.isEmpty { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        request.httpMethod = method ?? (body == nil ? "GET" : "POST")
         if let body = body {
-            request.httpMethod = "POST"
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try JSONSerialization.data(withJSONObject: body)
         }
